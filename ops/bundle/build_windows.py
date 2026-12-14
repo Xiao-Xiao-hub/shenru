@@ -195,7 +195,7 @@ def archive(root: Path, size: int):
     command = "+".join(parts)
     if len(command) > 7800:
         raise ValueError("分卷过多，请增大 --split-size")
-    bat = out / "合并并解压.bat"
+    bat = out / "ShenRu-merge-and-extract.bat"  # GitHub Releases 不支持中文附件名
     bat.write_text(f"""@echo off
 setlocal
 cd /d "%~dp0" || exit /b 1
@@ -215,7 +215,7 @@ echo Check all parts and free disk space, then retry in a new folder.
 pause
 exit /b 1
 """, encoding="ascii", newline="\r\n")
-    guide = out / "使用说明.txt"
+    guide = out / "ShenRu-usage-zh.txt"
     shutil.copyfile(root / guide.name, guide)
     for file in (bat, guide):
         sums.append(f"{digest(file)}  {file.name}")

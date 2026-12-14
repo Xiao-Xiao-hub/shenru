@@ -6,8 +6,8 @@
 请用本机可写的 NTFS 或 exFAT 磁盘，避免单个文件上限为 4 GB 的 FAT32。
 
 解压
-把所有 ShenRu-Windows-x64.zip.001、.002 等连续分卷、合并并解压.bat、使用说明.txt 和 SHA256SUMS.txt 放在同一新文件夹。
-双击「合并并解压.bat」，等待解压完成。也可以用 7-Zip 打开 .001 并解压。无需另下完整 zip。
+把所有 ShenRu-Windows-x64.zip.001、.002 等连续分卷、ShenRu-merge-and-extract.bat（合并并解压）、ShenRu-usage-zh.txt（本说明） 和 SHA256SUMS.txt 放在同一新文件夹。
+双击「ShenRu-merge-and-extract.bat」，等待解压完成。也可以用 7-Zip 打开 .001 并解压。无需另下完整 zip。
 如果已有完整 zip，直接用 Windows 自带 tar 或 7-Zip 解压即可。请保留整套目录结构。
 
 使用

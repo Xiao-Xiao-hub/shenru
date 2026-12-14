@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="description" content="慎入：有限空间作业合规核查的离线证据查看端，每个结论都能追到条款原文和材料位置。">
+  <title>{{ title }} · 慎入</title>
+  <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/static/viewer.css">
+  <script src="/static/viewer.js" defer></script>
+</head>
+<body>
+  <a class="skip" href="#main">跳到正文</a>
+  <header class="site-header">
+    <div>
+      <a class="brand" href="/"><b>慎入</b><span>有限空间作业 · 合规与证据</span></a>
+      <nav class="site-nav" aria-label="主导航">
+        {% for group in nav %}
+        <ul>
+          {% for href, name in group %}
+          <li><a href="{{ href }}"{% if href == section %} aria-current="page"{% endif %}>{{ name }}</a></li>
+          {% endfor %}
+        </ul>
+        {% endfor %}
+      </nav>
+    </div>
+  </header>
+  <main id="main">
+    {% block content %}{% endblock %}
+  </main>
+  <footer class="site-footer">
+    <p>慎入 · 决策链路可溯源 · 知识变更由人工确认</p>
+  </footer>
+  <dialog id="citation-dialog" aria-labelledby="dialog-title">
+    <h2 id="dialog-title">材料原文</h2>
+    <div id="dialog-content"></div>
+    <form method="dialog"><button class="secondary">关闭</button></form>
+  </dialog>
+</body>
+</html>

@@ -1,0 +1,14 @@
+{
+  "cases": 60,
+  "clean_cases": 10,
+  "defect_instances": 77,
+  "precision": 1.0,
+  "recall": 1.0,
+  "f1": 1.0,
+  "status_match": 1.0,
+  "decision_accuracy": 1.0,
+  "files": 656,
+  "parse_issues": 0,
+  "原件": "eval/results/e3-files-20261130-185215.json",
+  "原件SHA-256": "c1935d325ce0d2285cec5a57d0dbbe05e8483f7a8d752df65a8ee27dada12960"
+}

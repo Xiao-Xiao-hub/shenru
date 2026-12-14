@@ -1,0 +1,89 @@
+{% extends 'base.html' %}
+{% from 'macros.html' import tag %}
+
+{% macro hit(n) %}
+<li>
+  <h3>{{ tag(n['类型'], 'plain') }}<a href="{{ url('node', n['编号']) }}">{{ n['名称'] }}</a></h3>
+  <p class="muted">
+    {%- set bits = [] %}
+    {%- if n.get('条款号') %}{% set _ = bits.append(n['条款号']) %}{% endif %}
+    {%- if n.get('环节') %}{% set _ = bits.append(n['环节'] ~ ' · ' ~ n['阶段'] ~ ' · ' ~ n['等级']) %}{% endif %}
+    {%- if n['类型'] == 'Threshold' %}{% set _ = bits.append('限值 ' ~ n['值'] ~ ' ' ~ n['单位']) %}{% endif %}
+    {%- for k in ['date', 'region', 'space_type', 'hazard'] if n.get(k) %}{% set _ = bits.append(n[k]) %}{% endfor %}
+    {%- if n.get('有效期') %}{% set _ = bits.append('有效期 ' ~ n['有效期']) %}{% endif %}
+    {{- bits|join(' · ') }}
+    {% if n.get('状态') %}{{ tag(n['状态']) }}{% endif %}
+  </p>
+  {% set text = n.get('原文') or n.get('summary') or n.get('facts') %}
+  {% if text %}<p class="snippet">{{ text }}</p>{% endif %}
+</li>
+{% endmacro %}
+
+{% block content %}
+<h1>知识图谱</h1>
+<p class="lead">按关键词检索义务、条款、阈值和案例。填了行为日期，就只看那一天有效的规定，用来比较不同时间适用的版本。</p>
+
+<form class="search" method="get">
+  <label>关键词
+    <input name="q" value="{{ query }}" placeholder="例如：气体检测、监护、培训" required>
+  </label>
+  <label><span>行为日期<span class="hint">可不填</span></span>
+    <input type="date" name="date" value="{{ day }}">
+  </label>
+  <label>类型
+    <select name="type">
+      <option value="">全部</option>
+      {% for t in types %}
+      <option value="{{ t }}"{% if t == kind %} selected{% endif %}>{{ t|cn }}</option>
+      {% endfor %}
+    </select>
+  </label>
+  <button>检索</button>
+</form>
+
+{% if query %}
+{% if result.get('涉及的文件') %}
+<h2>提到的文件及其各个版本</h2>
+<div class="table-wrap">
+  <table>
+    <thead>
+      <tr><th>文件</th><th>文号</th><th>施行日期</th><th>失效日期</th>{% if day %}<th>{{ day }} 当天</th>{% endif %}</tr>
+    </thead>
+    <tbody>
+      {% for d in result['涉及的文件'] %}
+      <tr>
+        <td><a href="{{ url('node', d['编号']) }}">{{ d['名称'] }}</a></td>
+        <td>{{ d['文号'] or '—' }}</td>
+        <td>{{ d['施行日期'] or '—' }}</td>
+        <td>{{ d['失效日期'] }}</td>
+        {% if day %}<td>{{ tag(d[day ~ ' 是否有效'], 'good' if d[day ~ ' 是否有效'] == '有效' else 'plain') }}</td>{% endif %}
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endif %}
+
+<h2>{{ '规定' if not kind else kind|cn }}</h2>
+<p class="section-note">
+  {{ result['结果']|length }} 条结果（最多列出 100 条）。
+  {% if day %}只列出 {{ day }} 当天有效的内容。{% else %}没有指定日期，历史版本和现行版本会同时出现，请留意各条的有效期。{% endif %}
+</p>
+<ul class="results">
+  {% for n in result['结果'] %}
+  {{ hit(n) }}
+  {% else %}
+  <li class="muted">没有匹配的结果。换个关键词，或放宽日期和类型。</li>
+  {% endfor %}
+</ul>
+
+{% if result.get('相关案例') %}
+<h2>相关案例</h2>
+<ul class="results">
+  {% for n in result['相关案例'] %}{{ hit(n) }}{% endfor %}
+</ul>
+{% endif %}
+{% else %}
+<p class="empty">输入关键词开始检索。图谱当前是第 {{ stats['图谱版本'] }} 版，共 {{ stats['节点'].values()|sum }} 个节点。</p>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,78 @@
+# 应急管理部令第 13 号《工贸企业有限空间作业安全规定》义务清单（金标 / 已确认种子）
+# 来历与字段含义同 obligations.gb46768.yaml。条款编号：A7.P3 = 第七条第三款；A19.P1.I1 = 第十九条第（一）项。
+# penalty：违反该义务时适用的罚则条款（本规定第十九、二十、二十一条）。
+# 第十六至十八条是监管部门的职责，不属于企业义务，未列入（原文仍可检索）。
+
+doc: MEM13-2023
+effective_from: "2024-01-01"
+
+obligations:
+  - {clause: "A4.P1", subject: 工贸企业主要负责人, modality: MUST, phase: 日常管理, element: 管理制度,
+     summary: 主要负责人是有限空间作业安全第一责任人，应组织制定管理制度，明确审批人、监护人员、作业人员职责及培训、审批、防护用品、应急救援装备、操作规程和应急处置等要求,
+     check: "subset(['人员职责', '安全培训', '作业审批', '操作规程'], rules.operation.covers)", verify: document, severity: major}
+  - {clause: "A5.P1", subject: 工贸企业, modality: MUST, phase: 日常管理, element: 安全监护,
+     summary: 实行有限空间作业监护制，明确专职或者兼职的监护人员,
+     check: "filled(permit.attendant)", verify: document, severity: blocking, penalty: "A21.P1.I1"}
+  - {clause: "A5.P2", subject: 监护人员, modality: MUST, phase: 日常管理, element: 安全监护,
+     summary: 监护人员应具备相应的安全知识和应急处置能力，能正确使用气体检测、机械通风、呼吸防护、应急救援等用品装备（监护人应有培训合格记录）,
+     check: "lookup(training.records, 'person', permit.attendant, 'passed') == True", verify: both, severity: major, penalty: "A21.P1.I1"}
+  - {clause: "A6.P1", subject: 工贸企业, modality: MUST, phase: 日常管理, element: 辨识台账,
+     summary: 对有限空间进行辨识，建立管理台账，明确数量、位置以及危险因素等信息并及时更新（本次作业的空间应在台账内）,
+     check: "any_of(ledger.entries, 'same(name, permit.space_name)') and all_of(ledger.entries, 'filled(location) and filled(hazards)')", verify: document, severity: major, penalty: "A21.P1.I2"}
+  - {clause: "A7.P1", subject: 工贸企业, modality: MUST, phase: 日常管理, element: 作业审批,
+     summary: 根据有限空间作业安全风险大小，明确审批要求,
+     check: "contains(rules.operation.covers, '作业审批')", verify: document, severity: major, penalty: "A21.P1.I3"}
+  - {clause: "A7.P2", subject: 工贸企业主要负责人, modality: MUST, phase: 作业前, element: 作业审批,
+     summary: 存在硫化氢、一氧化碳、二氧化碳等中毒和窒息风险的有限空间作业，应由主要负责人或者其书面委托的人员审批,
+     applies_when: "job.poison_risk == True",
+     check: "permit.approver.role == '主要负责人' or permit.approver.role == '书面委托人'", verify: document, severity: blocking, penalty: "A21.P1.I3"}
+  - {clause: "A7.P3", subject: 工贸企业, modality: MUST_NOT, phase: 作业前, element: 作业审批,
+     summary: 未经企业确定的作业审批人批准，不得实施有限空间作业（审批应早于进入）,
+     check: "permit.approver.approved == True and permit.approver.signed == True and minutes_between(permit.approver.time, entry.actual_start) >= 0", verify: document, severity: blocking, penalty: "A21.P1.I3"}
+  - {clause: "A8.P1", subject: 工贸企业, modality: MUST, phase: 日常管理, element: 发包管理,
+     summary: 发包的，应在合同或协议中约定各自安全生产管理职责；对发包作业统一协调、管理，并对现场作业进行安全检查,
+     applies_when: "job.outsourced == True",
+     check: "contract.agreement.exists == True and contract.agreement.duties_normal == True and contract.site_inspection == True", verify: both, severity: major}
+  - {clause: "A9.P1", subject: 工贸企业, modality: MUST, phase: 日常管理, element: 安全培训,
+     summary: 每年至少组织一次专题安全培训，对审批人、监护人员、作业人员和应急救援人员培训并如实记录,
+     check: "all_of(people.operation, 'days_between(lookup(training.records, \"person\", name, \"date\"), job.date) >= 0 and days_between(lookup(training.records, \"person\", name, \"date\"), job.date) <= 365')", verify: document, severity: major, penalty: "A20.P1.I1"}
+  - {clause: "A9.P2", subject: 工贸企业, modality: MUST_NOT, phase: 作业前, element: 安全培训,
+     summary: 未经培训合格不得参与有限空间作业,
+     check: "all_of(people.operation, 'lookup(training.records, \"person\", name, \"passed\") == True')", claim: permit.measures.trained, verify: document, severity: blocking, penalty: "A20.P1.I1"}
+  - {clause: "A10.P1", subject: 工贸企业, modality: MUST, phase: 日常管理, element: 应急预案演练,
+     summary: 制定有限空间作业现场处置方案，按规定组织演练，并进行演练效果评估,
+     check: "emergency.plan.exists == True and count(emergency.drills) >= 1 and all_of(emergency.drills, 'evaluated == True')", verify: document, severity: major, penalty: "A20.P1.I2"}
+  - {clause: "A11.P1", subject: 工贸企业, modality: MUST, phase: 日常管理, element: 警示标志,
+     summary: 在有限空间出入口等醒目位置设置明显的安全警示标志，并在具备条件的场所设置安全风险告知牌,
+     check: "site.warning_sign == True", verify: both, severity: major, penalty: "A19.P1.I1"}
+  - {clause: "A12.P1", subject: 工贸企业, modality: MUST, phase: 日常管理, element: 隔离清除置换,
+     summary: 对可能产生有毒物质的有限空间采取上锁、隔离栏、防护网或其他物理隔离措施，防止人员未经审批进入,
+     applies_when: "job.poison_risk == True", check: "site.physical_barrier == True", verify: both, severity: major}
+  - {clause: "A13.P1", subject: 工贸企业, modality: MUST, phase: 日常管理, element: 设备设施,
+     summary: 配备符合标准的气体检测报警仪器、机械通风设备、呼吸防护用品、全身式安全带等防护用品和应急救援装备，并经常性维护、保养和定期检测,
+     check: "equipment.ledger_exists == True and equipment.ppe_certified == True and days_between(equipment.detector.calibrated_on, job.date) >= 0 and days_between(equipment.detector.calibrated_on, job.date) <= 365", verify: both, severity: major, penalty: "A19.P1.I2"}
+  - {clause: "A14.P1", subject: 工贸企业, modality: MUST, phase: 作业前, element: 环境判定,
+     summary: 严格遵守“先通风、再检测、后作业”（进入前已通风并有检测记录，检测早于进入）,
+     check: "(ventilation.natural == True or ventilation.mechanical == True) and count(gas.pre_entry) >= 1 and all_of(gas.pre_entry, 'minutes_between(time, entry.actual_start) >= 0')", claim: entry.confirm.gas_ok, verify: document, severity: blocking, penalty: "A21.P1.I3"}
+  - {clause: "A14.P1", id_suffix: explosive, subject: 工贸企业, modality: MUST, phase: 作业前, element: 设备设施,
+     summary: 存在爆炸风险的，应采取消除或控制措施，电气设施设备、照明灯具、应急救援装备等应符合防爆安全要求,
+     applies_when: "job.explosive_risk == True", check: "equipment.explosion_proof == True", verify: both, severity: blocking}
+  - {clause: "A14.P2", subject: 工贸企业, modality: MUST, phase: 作业前, element: 安全交底,
+     summary: 作业前组织对作业人员进行安全交底,
+     check: "briefing.exists == True and subset(permit.operators, briefing.attendees)", claim: entry.confirm.briefed, verify: document, severity: blocking}
+  - {clause: "A14.P2", id_suffix: attendant-check, subject: 监护人员, modality: MUST, phase: 作业前, element: 进入确认,
+     summary: 监护人员对通风、检测和必要的隔断、清除、置换等措施逐项检查，确认防护用品能正常使用、现场配备必要的应急救援装备,
+     check: "entry.confirm.natural_vent == '是' and entry.confirm.gas_ok == '是' and entry.confirm.ppe == '是' and entry.confirm.equipment == '是'", verify: both, severity: blocking, penalty: "A21.P1.I1"}
+  - {clause: "A15.P1", subject: 监护人员, modality: MUST, phase: 作业中, element: 安全监护,
+     summary: 全程监护，与作业人员保持实时联络，不得离开作业现场或进入有限空间参与作业（监护人不得同时是作业人）,
+     check: "filled(permit.attendant) and disjoint(permit.operators, permit.attendant)", verify: both, severity: blocking, penalty: "A21.P1.I1"}
+  - {clause: "A15.P2", subject: 监护人员, modality: MUST, phase: 作业中, element: 应急救援,
+     summary: 发现异常立即组织撤离；事故后按现场处置方案处置、科学施救；制止未做好安全措施的盲目施救,
+     check: null, verify: onsite, severity: blocking, penalty: "A21.P1.I1"}
+  - {clause: "A15.P3", subject: 工贸企业, modality: MUST, phase: 作业中, element: 气体检测,
+     summary: 作业过程中安排专人对作业区域持续通风和气体浓度检测,
+     applies_when: "job.completed == True",
+     check: "ventilation.continuous == True and count(gas.during) >= 1", verify: document, severity: blocking, penalty: "A21.P1.I4"}
+  - {clause: "A15.P3", id_suffix: reentry, subject: 作业人员, modality: MUST, phase: 作业中, element: 气体检测,
+     summary: 作业中断的，再次进入前应重新通风、气体检测合格后方可进入,
+     applies_when: "job.interrupted == True", check: "reentry_ok(gas.reentry, job.interruptions)", verify: document, severity: blocking, penalty: "A21.P1.I4"}

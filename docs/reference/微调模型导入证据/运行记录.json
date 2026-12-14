@@ -1,0 +1,48 @@
+{
+  "采样间隔秒": 3,
+  "Ollama回读": {
+    "v0": {
+      "name": "shenru-ft-v0-fixed:q4",
+      "context_length": 2048,
+      "size_vram": 0,
+      "digest": "47978e69fec6297db0000660caa8ae846da105e7c4c00f6ac7a7178b47811a4e"
+    },
+    "official": {
+      "name": "qwen3.5:9b-q4_K_M",
+      "context_length": 2048,
+      "size_vram": 0,
+      "digest": "56671c2ab9385f9cfcb404638e32cd62d88e3501d44822208363c010179a3c90"
+    },
+    "24k": {
+      "name": "shenru-ft-v0-fixed:9b-24k",
+      "context_length": 24576,
+      "size_vram": 0,
+      "digest": "34c2e9e12faa555442d23edaa1edf70cfbd466ec7ccd90b11b15418843f5b2e0"
+    }
+  },
+  "推理阶段工作集合计最高采样MiB": 8452.8,
+  "推理阶段私有提交合计最高采样MiB": 7824.6,
+  "系统记录的已采样进程最高工作集MiB": 8412.6,
+  "NVIDIA全机显存初始MiB": 10513,
+  "NVIDIA采样范围MiB": [
+    3876,
+    10555
+  ],
+  "运行中NVIDIA进程交叉核对": {
+    "Owned": "48936,56272",
+    "OnGpu": "",
+    "GlobalMiB": "3901"
+  },
+  "全部张量回读": {
+    "已核对目标张量数": 427,
+    "有效载荷字节": 5670045696,
+    "输入SHA256": "56de038daf31d462b1a7eb9e68e316c5a497f2a14d16ab3978bde634838c241b",
+    "元数据逐键原始字节相等": true
+  },
+  "关闭后核验": {
+    "仍监听的测试端口": 0,
+    "关闭的服务PID": 48936,
+    "结束显存MiB": 10517,
+    "加载模型数": 0
+  }
+}

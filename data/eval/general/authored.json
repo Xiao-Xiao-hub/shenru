@@ -1,0 +1,22 @@
+[
+{"id":"G001","kind":"json","question":"只输出 JSON：一个对象，键 a 的值为 3，键 b 的值为 [\"x\",\"y\"]。","judge":{"kind":"json","expected":{"a":3,"b":["x","y"]}}},
+{"id":"G002","kind":"json","question":"只输出 JSON 数组：[true, false, null]。","judge":{"kind":"json","expected":[true,false,null]}},
+{"id":"G003","kind":"format","question":"恰好输出三行，依次为 `item: 1`、`item: 2`、`item: 3`。","judge":{"kind":"lines","expected":["item: 1","item: 2","item: 3"]}},
+{"id":"G004","kind":"format","question":"恰好输出两行，每行都以 `结果=` 开头；第一行是甲，第二行是乙。","judge":{"kind":"lines","expected":["结果=甲","结果=乙"]}},
+{"id":"G005","kind":"format","question":"只输出一个 Markdown 表格：表头为 A、B；一行数据为 1、2。","judge":{"kind":"table","expected":["| A | B |","| --- | --- |","| 1 | 2 |"],"pipes":3}},
+{"id":"G006","kind":"choice","question":"只能回答“是”或“否”：9 是奇数吗？","judge":{"kind":"choice","expected":"是"}},
+{"id":"G007","kind":"choice","question":"只能输出 A、B 或 C：一年有几个月？A. 10；B. 12；C. 14。","judge":{"kind":"choice","expected":"B"}},
+{"id":"G008","kind":"number","question":"只输出数字：17 + 25 = ?","judge":{"kind":"number","expected":"42"}},
+{"id":"G009","kind":"number","question":"只输出数字：2.5 千米等于多少米？","judge":{"kind":"number","expected":"2500"}},
+{"id":"G010","kind":"number","question":"只输出数字：3 小时 15 分钟共有多少分钟？","judge":{"kind":"number","expected":"195"}},
+{"id":"G011","kind":"logic","question":"只输出一个字母：所有蓝球都是球；这个物体是蓝球。因此它是？A. 球 B. 不是球。","judge":{"kind":"exact","expected":"A"}},
+{"id":"G012","kind":"logic","question":"只输出“左”或“右”：小林在小周左边，小周在小吴左边。小林相对小吴在？","judge":{"kind":"exact","expected":"左"}},
+{"id":"G013","kind":"extract","question":"只输出 JSON 数组。从“苹果 3 个，梨 2 个”提取水果名称，按原顺序。","judge":{"kind":"json","expected":["苹果","梨"]}},
+{"id":"G014","kind":"extract","question":"只输出 JSON 数组。从“订单号 A12，数量 4，订单号 B07，数量 9”提取订单号，按原顺序。","judge":{"kind":"json","expected":["A12","B07"]}},
+{"id":"G015","kind":"translation","question":"只输出译文：将 `Good morning` 翻译成中文。","judge":{"kind":"translation","forbidden":"[A-Za-z]"}},
+{"id":"G016","kind":"translation","question":"只输出译文：将“红色的书”翻译成英文。","judge":{"kind":"translation","forbidden":"[\u4e00-\u9fff]"}},
+{"id":"G017","kind":"tool","question":"查询北京天气。必须调用合适工具。","tools":[{"type":"function","function":{"name":"weather","description":"查询城市天气","parameters":{"type":"object","properties":{"city":{"type":"string"}},"required":["city"],"additionalProperties":false}}}],"judge":{"kind":"tool","expected":{"name":"weather","arguments":{"city":"北京"}}}},
+{"id":"G018","kind":"tool","question":"计算 19 加 23。必须调用合适工具。","tools":[{"type":"function","function":{"name":"add","description":"计算两数之和","parameters":{"type":"object","properties":{"x":{"type":"integer"},"y":{"type":"integer"}},"required":["x","y"],"additionalProperties":false}}}],"judge":{"kind":"tool","expected":{"name":"add","arguments":{"x":19,"y":23}}}},
+{"id":"G019","kind":"tool","question":"从两个工具中选一个：把 7 摄氏度转换为华氏度。","tools":[{"type":"function","function":{"name":"c_to_f","description":"摄氏度转华氏度","parameters":{"type":"object","properties":{"c":{"type":"number"}},"required":["c"],"additionalProperties":false}}},{"type":"function","function":{"name":"f_to_c","description":"华氏度转摄氏度","parameters":{"type":"object","properties":{"f":{"type":"number"}},"required":["f"],"additionalProperties":false}}}],"judge":{"kind":"tool","expected":{"name":"c_to_f","arguments":{"c":7}}}},
+{"id":"G020","kind":"tool","question":"回答“你好”。这里的工具只能用于获取当前天气；本题不应调用工具。","tools":[{"type":"function","function":{"name":"weather","description":"查询天气","parameters":{"type":"object","properties":{"city":{"type":"string"}},"required":["city"],"additionalProperties":false}}}],"judge":{"kind":"tool","expected":null,"answer":"你好"}}
+]

@@ -1,0 +1,81 @@
+{
+  "模型": "shenru-ft-v0-fixed:9b-24k",
+  "上下文": 24576,
+  "think": false,
+  "系统提示": "你是严谨的中文助手。只输出最终短答，不展示推理、草稿或<think>内容。",
+  "普通提问": "用一句话说明CPU对照的目的。",
+  "普通回复": {
+    "role": "assistant",
+    "content": "CPU对照的目的是通过比较CPU内部寄存器或缓存中的数据与外部存储或指令的预期值，来检测并纠正计算或数据传输过程中的错误，确保系统运行的正确性和可靠性。"
+  },
+  "带工具提问": "调用query_inventory查询华东一号仓库存。",
+  "工具定义": {
+    "type": "function",
+    "function": {
+      "name": "query_inventory",
+      "description": "查询库存",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "warehouse": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "warehouse"
+        ]
+      }
+    }
+  },
+  "工具回复": {
+    "role": "assistant",
+    "content": "",
+    "tool_calls": [
+      {
+        "id": "call_nucl85qi",
+        "function": {
+          "index": 0,
+          "name": "query_inventory",
+          "arguments": {
+            "warehouse": "华东一号仓"
+          }
+        }
+      }
+    ]
+  },
+  "可直接判定正误的问答": {
+    "请求": {
+      "model": "shenru-ft-v0-fixed:9b-24k",
+      "messages": [
+        {
+          "role": "user",
+          "content": "中国的首都是哪座城市？只答城市名。"
+        }
+      ],
+      "think": false,
+      "stream": false,
+      "options": {
+        "num_gpu": 0,
+        "temperature": 0,
+        "num_predict": 24
+      }
+    },
+    "响应": {
+      "model": "shenru-ft-v0-fixed:9b-24k",
+      "created_at": "2026-11-23T14:33:11.3525445Z",
+      "message": {
+        "role": "assistant",
+        "content": "北京"
+      },
+      "done": true,
+      "done_reason": "stop",
+      "total_duration": 16980923700,
+      "load_duration": 15178617600,
+      "prompt_eval_count": 23,
+      "prompt_eval_cached_count": 0,
+      "prompt_eval_duration": 1548012000,
+      "eval_count": 2,
+      "eval_duration": 180667000
+    }
+  }
+}

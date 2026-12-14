@@ -1,0 +1,84 @@
+{% extends 'base.html' %}
+{% from 'macros.html' import cite %}
+
+{% block content %}
+<h1>违法情形认定</h1>
+<p class="lead">填写一段检查发现或事故经过，按行为日期找出当时有效的条款、对应的罚则和相似的处罚案例。</p>
+<p class="notice">这是认定建议，不是处罚决定。结果供执法人员或企业自查时参考。</p>
+
+<form method="post">
+  <label>事实描述
+    <textarea name="facts" rows="3" required placeholder="例如：作业前未进行气体检测，监护人不在现场">{{ facts }}</textarea>
+  </label>
+  <div class="form-row">
+    <label><span>行为日期<span class="hint">不填则按现行有效的规定</span></span>
+      <input type="date" name="date" value="{{ day }}">
+    </label>
+    <label><span>行业<span class="hint">可不填</span></span>
+      <input name="industry" value="{{ industry }}" placeholder="例如：轻工、机械、市政">
+    </label>
+    <button>生成认定建议</button>
+  </div>
+</form>
+
+{% if result %}
+<h2>认定建议</h2>
+<p class="section-note">
+  检索采用日期 {{ result['行为日期'] }}。{{ result.get('适用提示', '') }}
+  当时有效且适用的文件 {{ result['文件']|length }} 份：
+  {%- for d in result['文件'] %}
+  {% if d['节点'] %}<a href="{{ url('node', d['节点']) }}">{{ d['名称'] }}</a>{% else %}{{ d['名称'] }}{% endif %}{{ '、' if not loop.last else '。' }}
+  {%- else %}没有找到。{% endfor %}
+</p>
+
+{% for r in result['认定'] %}
+<article class="suggestion">
+  <h3><span>建议 {{ loop.index }}</span>违反 {{ r['违反的条款']['名称'] }}</h3>
+  <ol class="hops">
+    <li>
+      <h4>管理环节<small class="muted">事实落在哪个环节</small></h4>
+      <div class="hop">
+        <p>{{ r['管理环节']|join('、') or '未归入管理环节' }}</p>
+        {% if r['对应义务'] %}
+        <p class="muted">对应的要求：{{ r['对应义务']|join('；') }}</p>
+        {% endif %}
+      </div>
+    </li>
+    <li>
+      <h4>违反的条款原文<small class="muted">行为当时有效的版本</small></h4>
+      <div class="hop">{{ cite(r['条款引文']) }}</div>
+    </li>
+    <li>
+      <h4>罚则条款<small class="muted">处罚依据</small></h4>
+      <div class="hop">
+        {% for p in r['罚则引文'] %}
+        {{ cite(p) }}
+        {% if loop.last %}<p class="muted">罚则来源：{{ p['依据来源'] }}。</p>{% endif %}
+        {% else %}
+        <p class="muted">图谱中未找到可引用的罚则条款。</p>
+        {% endfor %}
+      </div>
+    </li>
+    <li>
+      <h4>相似案例<small class="muted">历史处罚</small></h4>
+      <div class="hop">
+        {% for c in r['相似案例'] %}
+        <div class="case">
+          <a class="cite-src" href="{{ url('node', c['案例']) }}">{{ c['名称'] }}</a>
+          <span class="cite-meta">
+            {{- [c['日期'], c['地区'], c['说明']]|select|join(' · ') -}}
+          </span>
+          <blockquote>{{ c['事实'] }}{% if c['事实']|length >= 120 %}……{% endif %}</blockquote>
+        </div>
+        {% else %}
+        <p class="muted">未找到相似案例。</p>
+        {% endfor %}
+      </div>
+    </li>
+  </ol>
+</article>
+{% else %}
+<p class="empty">没有找到与这段事实匹配的条款。请把事实写得更具体，或检查日期与行业。</p>
+{% endfor %}
+{% endif %}
+{% endblock %}

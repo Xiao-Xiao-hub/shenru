@@ -1,0 +1,220 @@
+{% extends 'base.html' %}
+{% from 'macros.html' import tag, cite, crumbs %}
+
+{# 一条要求的依据链：左边是规定（条款原文），右边是材料（核对到的事实、限值、材料位置、缺少的材料）。 #}
+{% macro chain(f) %}
+<div class="finding-body">
+  <p class="finding-why">
+    {{ f['结果'] }}：{{ f['结果说明'] }}。
+    {% if f.get('说明') %}本条是{{ f['说明'] }}。{% endif %}
+    <a href="{{ url('node', f['义务'], f['所依据的图谱版本']) }}">查看这条要求在图谱里的定义</a>
+  </p>
+  <div class="sides">
+    <section>
+      <h3>条款原文</h3>
+      {{ cite(f['引文']) }}
+      <p class="sub">责任主体：{{ f['责任主体'] }} · 阶段：{{ f['阶段'] }} · 等级：{{ f['等级'] }}</p>
+    </section>
+    <section>
+      <h3>材料里核对到的事实</h3>
+      {% set facts = f['事实'] %}
+      {% if facts['单项'] %}
+      <dl class="kv">
+        {% for x in facts['单项'] %}
+        <div title="内部字段：{{ x['路径'] }}">
+          <dt>{{ x['字段'] }}<small class="muted">{{ x['材料'] }}</small></dt>
+          <dd>{{ x['值'] }}</dd>
+        </div>
+        {% endfor %}
+      </dl>
+      {% endif %}
+      {% for t in facts['表格'] %}
+      <table class="facts" title="内部字段：{{ t['路径'] }}">
+        <caption>{{ t['材料'] }} · {{ t['名称'] }}</caption>
+        <thead>
+          <tr>
+            <th>记录</th>
+            {% for c in t['列'] %}<th>{{ c['名称'] }}</th>{% endfor %}
+          </tr>
+        </thead>
+        <tbody>
+          {% for r in t['行'] %}
+          <tr>
+            <th scope="row">第 {{ r['序号'] }} 条</th>
+            {% for v in r['值'] %}<td>{{ v }}</td>{% endfor %}
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      {% endfor %}
+      {% if not facts['单项'] and not facts['表格'] and not f['缺少'] %}
+      <p class="muted">这条要求没有可以用材料核对的事实。</p>
+      {% endif %}
+
+      {% if f.get('规则引用') %}
+      <p class="sub">核查规则另有引用</p>
+      <ul class="plain-list">
+        {% for link in f['规则引用'] %}
+        <li>{{ '记录类型' if link['关系'] == 'requires_record' else '阈值' }} · <a title="{{ link['字段依据'] | join('、') }}" href="{{ url('node', link['编号'], f['所依据的图谱版本']) }}">{{ link['名称'] }}</a></li>
+        {% endfor %}
+      </ul>
+      {% endif %}
+
+      {% if f['阈值'] %}
+      <p class="sub">用到的限值</p>
+      <ul class="plain-list">
+        {% for t in f['阈值'] %}
+        <li><a href="{{ url('node', t['编号'], f['所依据的图谱版本']) }}">{{ t['名称'] }}</a>：<b class="num">{{ t['值'] }} {{ t['单位'] }}</b> <span class="muted">{{ t['表'] }}</span></li>
+        {% endfor %}
+      </ul>
+      {% endif %}
+
+      {% if f['缺少'] %}
+      <p class="sub">缺少的材料</p>
+      <ul class="plain-list">
+        {% for m in f['缺少'] %}
+        <li>
+          {% if m['整份缺失'] %}没有提供<b>{{ m['材料'] }}</b>，无法核对：{% else %}<b>{{ m['材料'] }}</b>里没有填写：{% endif %}
+          {%- for x in m['字段'] %}<span title="内部字段：{{ x['路径'] }}">{{ x['字段'] }}</span>{% if not loop.last %}、{% endif %}{% endfor %}
+        </li>
+        {% endfor %}
+      </ul>
+      {% endif %}
+
+      {% if f['材料引文'] %}
+      <p class="sub">材料位置</p>
+      <dl class="kv">
+        {% for c in f['材料引文'] if c.get('取值') is not none %}
+        <div>
+          <dt><a class="anchor-popup" href="{{ url('asset', c['资料编号']) }}#{{ c['锚点']|encoded }}">{{ c['材料'] }} · {{ c['位置'] }}</a></dt>
+          <dd>{{ c['取值'] }}</dd>
+        </div>
+        {% endfor %}
+      </dl>
+      {% for c in f['材料引文'] if c.get('取值') is none %}{{ cite(c, true) }}{% endfor %}
+      {% endif %}
+    </section>
+  </div>
+
+  {% if f.get('相似事故') %}
+  <section class="similar">
+    <h3>在同一管理环节出过问题的事故</h3>
+    <ul>
+      {% for s in f['相似事故'] %}
+      <li>
+        <a href="{{ url('node', s['事故']) }}">{{ s['名称'] }}</a>
+        <span class="cite-meta">
+          {{- s['日期'] or '日期未登记' }}{% if s['空间类型'] %} · {{ s['空间类型'] }}{% if s['同类空间'] %}（同类空间）{% endif %}{% endif %}
+          {%- if s['死亡'] is not none %} · 死亡 {{ s['死亡'] }} 人{% endif %}
+          {%- if s['状态'] == '待确认' %} · 认定为自动抽取，待确认{% endif -%}
+        </span>
+        <blockquote>{{ s['调查认定'] }}{% if s['调查认定']|length >= 160 %}……{% endif %}</blockquote>
+      </li>
+      {% endfor %}
+    </ul>
+  </section>
+  {% endif %}
+</div>
+{% endmacro %}
+
+{# 问题组里各条的结果不同，标记写结果；其余各组结果相同，标记改写等级（否决项、整改项、记录项）。 #}
+{% macro finding(f, open=false, by_level=false) %}
+<details class="finding"{% if open %} open{% endif %}>
+  <summary>
+    <span class="chev"></span>
+    {% if by_level %}{{ tag(f['等级'], 'plain') }}{% else %}{{ tag(f['结果']) }}{% endif %}
+    <span class="req">{{ f['要求'] }}</span>
+    <span class="where">{{ f['环节'] }} · {{ f['条款号'] }}</span>
+  </summary>
+  {{ chain(f) }}
+</details>
+{% endmacro %}
+
+{% block content %}
+{{ crumbs([('作业核查', jobs_url), (report['编号'], none)]) }}
+<div class="page-head">
+  <div>
+    <h1>{{ report['标题'] }}</h1>
+    <ul class="meta">
+      <li>作业编号 <b>{{ report['编号'] }}</b></li>
+      <li>作业日期 <b>{{ report['日期'] or '未登记' }}</b></li>
+      <li>依据图谱 <b>第 {{ report['版本'] }} 版</b></li>
+    </ul>
+  </div>
+  <button type="button" class="secondary" id="print-report">打印报告</button>
+</div>
+
+{% set verdict_kind = {'不得作业': 'bad', '需补证': 'warn', '无法判断': 'warn', '可作业': 'good'}.get(report['结论'], '') %}
+<section class="verdict" aria-label="核查结论">
+  <div class="verdict-main">
+    <strong class="verdict-word {{ verdict_kind }}">{{ report['结论'] }}</strong>
+    <p>{{ report['结论说明'] }}{% if report['结论'] == '尚未核查' %}请先通过智能体的作业核查工具完成核查。{% endif %}</p>
+  </div>
+  {% if report['条数'] %}
+  <ul class="tally">
+    {% for group, rows in report['分组'].items() %}
+    <li class="{{ 'none' if not rows else {'否决项问题': 'bad', '整改项问题': 'warn'}.get(group, '') }}">
+      <a href="#g{{ loop.index }}"><b>{{ rows|length }}</b>{{ group }}</a>
+    </li>
+    {% endfor %}
+  </ul>
+  {% endif %}
+</section>
+
+{% if report['解析告警'] %}
+<section class="basis">
+  <h2>材料解析提示</h2>
+  <ul>{% for warning in report['解析告警'] %}
+    <li>{{ warning.file.replace('\\', '/').split('/')|last }} · {{ warning.reason }}</li>
+  {% endfor %}</ul>
+</section>
+{% endif %}
+<div class="basis">
+  逐条核查 {{ report['条数'] }} 条要求。按日期和行业筛得 {{ report['依据文件']|length }} 份文件：
+  {%- if report['依据文件'] %}
+  <ul>
+    {%- for d in report['依据文件'] -%}
+    <li>{% if d['节点'] %}<a href="{{ url('node', d['节点'], report['版本']) }}">{{ d['名称'] }}</a>{% else %}{{ d['名称'] }}{% endif %}</li>
+    {%- endfor -%}
+  </ul>
+  {%- else %}未能列出适用文件。{% endif %}
+</div>
+
+{% for group, rows in report['分组'].items() %}
+{% set problem = group in ['否决项问题', '整改项问题'] %}
+{% if group in ['已满足', '不适用'] %}
+<details class="group" id="g{{ loop.index }}">
+  <summary class="group-head">
+    <span class="chev"></span><h2>{{ group }}</h2>
+    <span class="count">{{ rows|length }} 条</span>
+    <span class="note">{{ report['分组说明'][group] }}</span>
+  </summary>
+  {% for f in rows %}{{ finding(f, false, true) }}{% else %}<p class="empty">没有{{ group }}的要求。</p>{% endfor %}
+</details>
+{% else %}
+<section class="group" id="g{{ loop.index }}">
+  <div class="group-head">
+    <h2>{{ group }}</h2>
+    <span class="count">{{ rows|length }} 条</span>
+    <span class="note">{{ report['分组说明'][group] }}</span>
+  </div>
+  {% for f in rows %}{{ finding(f, problem, not problem) }}{% else %}<p class="empty">{{ '没有' ~ group ~ '。' if problem else '没有需要现场确认的要求。' }}</p>{% endfor %}
+</section>
+{% endif %}
+{% endfor %}
+
+<h2>结论历史</h2>
+{% if report['历史'] %}
+<p class="section-note">知识更新后被重新计算过的结论，按图谱版本列出前后结果。</p>
+<ul class="history">
+  {% for h in report['历史'] %}
+  <li>
+    <span>{% if h['对象'] == 'DECISION' %}<b>{{ h['名称'] }}</b>{% else %}<a href="{{ url('node', h['对象']) }}">{{ h['名称'] }}</a>{% endif %}</span>
+    <span>{% for r in h['记录'] %}图谱第 {{ r['版本'] }} 版：{{ r['结果'] }}{% if not loop.last %} → {% endif %}{% endfor %}</span>
+  </li>
+  {% endfor %}
+</ul>
+{% else %}
+<p class="empty">暂无因知识更新而重算的结论历史。</p>
+{% endif %}
+{% endblock %}

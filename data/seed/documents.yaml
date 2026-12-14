@@ -1,0 +1,196 @@
+# 规范性文件登记表：图谱里“规范层”的来源。text 指向原始资料目录里的正文（不入库的原件在 Windows <工作目录>\data\raw）。
+# parser: gb = 国标体例；statute = “第×条”体例；outline = “一、……”分项的通知、目录、修改决定（outline_style: catalogue / decision）。
+# amends：这份文件是对哪部法律的修改决定；构建时按决定内容生成变更集并应用（被改的条款留下新旧两个版本）。
+# 有效期：effective_from 生效日；effective_to 失效当日（当日起不再有效）。
+# family：同一部规定的不同版本归为一族；aliases：文书里引用它时用的名称。引用解析按“名称 + 日期”选版本。
+
+documents:
+  - id: GB46768-2025
+    family: GB 46768
+    aliases: [有限空间作业安全技术规范, GB 46768, GB46768]
+    title: GB 46768—2025 有限空间作业安全技术规范
+    short: GB 46768
+    kind: 国家标准
+    doc_no: GB 46768—2025
+    issuer: 国家市场监督管理总局、国家标准化管理委员会
+    parser: gb
+    text: seed:gb46768-2025.pdftext.txt
+    running_head: GB46768—2025
+    publish_date: "2025-10-31"
+    effective_from: "2026-05-01"
+    source_url: https://shxca.miit.gov.cn/cms_files/filemanager/514437242/attach/20264/84bd67eea06641599420589a27dc1764.pdf
+    obligations: obligations.gb46768.yaml
+
+  - id: MEM13-2023
+    family: 工贸企业有限空间作业安全规定
+    aliases: [工贸企业有限空间作业安全规定]
+    title: 工贸企业有限空间作业安全规定
+    short: 13 号令
+    kind: 规章
+    doc_no: 应急管理部令第13号
+    issuer: 应急管理部
+    parser: statute
+    text: seed:norms/MEM13-2023.md
+    publish_date: "2023-11-29"
+    effective_from: "2024-01-01"
+    source_url: https://www.mem.gov.cn/gk/zfxxgkpt/fdzdgknr/202312/t20231208_471355.shtml
+    replaces: [SAWS59-2015]
+    scope_industries: [冶金, 有色, 建材, 机械, 轻工, 纺织, 烟草, 商贸]
+    obligations: obligations.mem13.yaml
+
+  - id: SAWS59-2015
+    family: 工贸企业有限空间作业安全管理与监督暂行规定
+    aliases: [工贸企业有限空间作业安全管理与监督暂行规定]
+    title: 工贸企业有限空间作业安全管理与监督暂行规定（2015 年修正）
+    short: 59 号令（2015 修正）
+    kind: 规章
+    doc_no: 国家安全生产监督管理总局令第59号（第80号令修正）
+    issuer: 国家安全生产监督管理总局
+    parser: statute
+    text: seed:norms/SAWS59-2015.md
+    effective_from: "2015-07-01"
+    effective_to: "2024-01-01"
+    status: 废止
+    replaces: [SAWS59-2013]
+    scope_industries: [冶金, 有色, 建材, 机械, 轻工, 纺织, 烟草, 商贸]
+
+  - id: SAWS59-2013
+    family: 工贸企业有限空间作业安全管理与监督暂行规定
+    aliases: [工贸企业有限空间作业安全管理与监督暂行规定]
+    title: 工贸企业有限空间作业安全管理与监督暂行规定
+    short: 59 号令
+    kind: 规章
+    doc_no: 国家安全生产监督管理总局令第59号
+    issuer: 国家安全生产监督管理总局
+    parser: statute
+    text: seed:norms/SAWS59-2013.md
+    publish_date: "2013-05-20"
+    effective_from: "2013-07-01"
+    effective_to: "2015-07-01"
+    status: 被替代
+    source_url: https://www.mem.gov.cn/gk/gwgg/agwzlfl/zjl_01/201306/t20130605_233714.shtml
+    scope_industries: [冶金, 有色, 建材, 机械, 轻工, 纺织, 烟草, 商贸]
+
+  - id: WSL-2021
+    family: 安全生产法
+    aliases: [中华人民共和国安全生产法, 安全生产法]
+    title: 中华人民共和国安全生产法（2021 年修正）
+    short: 安全生产法
+    kind: 法律
+    doc_no: 中华人民共和国主席令第八十八号
+    issuer: 全国人民代表大会常务委员会
+    parser: statute
+    text: seed:norms/WSL-2021.md
+    effective_from: "2021-09-01"
+    replaces: [WSL-2014]
+    # 2026-11-06 的修改决定只改了第八条第一款；按条款级有效期处理，见 updates/ 下的变更集。
+
+  - id: WSL-2014
+    family: 安全生产法
+    aliases: [中华人民共和国安全生产法, 安全生产法]
+    title: 中华人民共和国安全生产法（2014 年修正）
+    short: 安全生产法（2014 版）
+    kind: 法律
+    issuer: 全国人民代表大会常务委员会
+    parser: statute
+    text: seed:norms/WSL-2014.md
+    effective_from: "2014-12-01"
+    effective_to: "2021-09-01"
+    status: 被替代
+
+  - id: WSL-2009
+    family: 安全生产法
+    aliases: [中华人民共和国安全生产法, 安全生产法]
+    title: 中华人民共和国安全生产法（2009 年修正）
+    short: 安全生产法（2009 版）
+    kind: 法律
+    issuer: 全国人民代表大会常务委员会
+    parser: statute
+    text: seed:norms/WSL-2009.md
+    effective_from: "2009-08-27"
+    effective_to: "2014-12-01"
+    status: 被替代
+
+  - id: PEN15-2015
+    family: 安全生产违法行为行政处罚办法
+    aliases: [安全生产违法行为行政处罚办法]
+    title: 安全生产违法行为行政处罚办法（2015 年修正）
+    short: 行政处罚办法
+    kind: 规章
+    doc_no: 国家安全生产监督管理总局令第15号（第77号令修正）
+    issuer: 国家安全生产监督管理总局
+    parser: statute
+    text: seed:norms/PEN15-2015.md
+    effective_from: "2015-05-01"
+    effective_to: "2026-02-01"
+    status: 废止
+
+  - id: EPM88-2019
+    family: 生产安全事故应急预案管理办法
+    aliases: [生产安全事故应急预案管理办法]
+    title: 生产安全事故应急预案管理办法（2019 年修正）
+    short: 应急预案管理办法
+    kind: 规章
+    doc_no: 国家安全生产监督管理总局令第88号（应急管理部令第2号修正）
+    issuer: 应急管理部
+    parser: statute
+    text: seed:norms/EPM88-2019.md
+    effective_from: "2019-09-01"
+    replaces: [EPM88-2016]
+
+  - id: EPM88-2016
+    family: 生产安全事故应急预案管理办法
+    aliases: [生产安全事故应急预案管理办法]
+    title: 生产安全事故应急预案管理办法（2016 年）
+    short: 应急预案管理办法（2016 版）
+    kind: 规章
+    doc_no: 国家安全生产监督管理总局令第88号
+    issuer: 国家安全生产监督管理总局
+    parser: statute
+    text: seed:norms/EPM88-2016.md
+    effective_from: "2016-07-01"
+    effective_to: "2019-09-01"
+    status: 被替代
+
+  - id: TRN3-2015
+    family: 生产经营单位安全培训规定
+    aliases: [生产经营单位安全培训规定]
+    title: 生产经营单位安全培训规定（2015 年修正）
+    short: 安全培训规定
+    kind: 规章
+    doc_no: 国家安全生产监督管理总局令第3号（第80号令修正）
+    issuer: 国家安全生产监督管理总局
+    parser: statute
+    text: seed:norms/TRN3-2015.md
+    effective_from: "2015-07-01"
+
+  - id: MEM-2023-37-catalogue
+    family: 工贸企业有限空间重点监管目录
+    aliases: [工贸企业有限空间重点监管目录, 有限空间重点监管目录, 重点监管目录]
+    title: 工贸企业有限空间重点监管目录
+    short: 重点监管目录
+    kind: 规范性文件
+    doc_no: 应急厅〔2023〕37号
+    issuer: 应急管理部办公厅
+    parser: outline
+    outline_style: catalogue
+    text: seed:norms/MEM-2023-37-catalogue.md
+    publish_date: "2023-12-15"
+    effective_from: "2023-12-15"
+    source_url: https://www.mem.gov.cn/gk/zfxxgkpt/fdzdgknr/202312/t20231218_472102.shtml
+    scope_industries: [冶金, 有色, 建材, 机械, 轻工, 纺织, 烟草, 商贸]
+
+  - id: NPCSC-20261106-amendment
+    family: 全国人大常委会 2026-11-06 修改决定
+    aliases: [全国人民代表大会常务委员会关于修改《中华人民共和国突发事件应对法》等十五部法律的决定]
+    title: 全国人民代表大会常务委员会关于修改《中华人民共和国突发事件应对法》等十五部法律的决定
+    short: 2026-11-06 修改决定
+    kind: 法律修改决定
+    issuer: 全国人民代表大会常务委员会
+    parser: outline
+    outline_style: decision
+    text: seed:norms/NPCSC-20261106-amendment.md
+    publish_date: "2026-11-06"
+    effective_from: "2026-11-06"
+    amends: {doc: WSL-2021, law_title: 中华人民共和国安全生产法}
+

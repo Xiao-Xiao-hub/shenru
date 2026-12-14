@@ -1,0 +1,500 @@
+From 2d4d0e02b4fa8988d2360a7f6a4d4ca2f09ac679 Mon Sep 17 00:00:00 2001
+From: XiaoXiao <205199855+Xiao-Xiao-hub@users.noreply.github.com>
+Date: Tue, 17 Nov 2026 18:59:33 +0800
+Subject: [PATCH] =?utf-8?q?=E4=BF=AE=E5=A4=8D=20MCP=20=E4=BD=8D=E7=BD=AE?=
+ =?utf-8?q?=E5=8F=82=E6=95=B0=E8=B0=83=E7=94=A8=E5=B9=B6=E7=B2=BE=E7=AE=80?=
+ =?utf-8?q?=E6=A8=A1=E5=9E=8B=E5=B7=A5=E5=85=B7=E9=94=99=E8=AF=AF=E6=8F=90?=
+ =?utf-8?q?=E7=A4=BA?=
+MIME-Version: 1.0
+Content-Type: text/plain; charset=utf-8
+Content-Transfer-Encoding: 8bit
+
+---
+ sdk/nexent/core/agents/core_agent.py          |  87 ++++++++-
+ sdk/nexent/core/agents/sandbox.py             |   6 +-
+ .../test_core_agent_tool_call_robustness.py   | 177 ++++++++++++++++++
+ .../test_tool_call_bridge_robustness.py       | 127 +++++++++++++
+ 4 files changed, 392 insertions(+), 5 deletions(-)
+ create mode 100644 test/sdk/core/agents/test_core_agent_tool_call_robustness.py
+ create mode 100644 test/sdk/core/agents/test_tool_call_bridge_robustness.py
+
+diff --git a/sdk/nexent/core/agents/core_agent.py b/sdk/nexent/core/agents/core_agent.py
+index dd0174f..377da9f 100644
+--- a/sdk/nexent/core/agents/core_agent.py
++++ b/sdk/nexent/core/agents/core_agent.py
+@@ -8,11 +8,12 @@ import re
+ import time
+ import uuid
+ import threading
++import traceback
+ from copy import deepcopy
+ from datetime import datetime
+ from textwrap import dedent
+ from typing import Any, Optional, List, Dict
+-from collections.abc import Generator
++from collections.abc import Generator, Mapping
+ 
+ from rich.console import Group
+ from rich.text import Text
+@@ -389,11 +390,15 @@ def _coerce_observer_arguments(arguments: Any) -> Any:
+ 
+ def _observer_call_arguments(tool: Any, args: tuple, kwargs: dict) -> Dict[str, Any]:
+     """Map positional tool values to declared input names for observer events."""
++    if _is_mcpadapt_tool(tool) and len(args) == 1 and isinstance(args[0], Mapping) and not kwargs:
++        return _coerce_observer_arguments(dict(args[0]))
+     arguments = dict(kwargs)
+     declared_inputs = getattr(tool, "inputs", None)
+     input_names = list(declared_inputs) if isinstance(declared_inputs, dict) else []
+     for index, value in enumerate(args):
+         name = input_names[index] if index < len(input_names) else f"arg{index}"
++        if _is_mcpadapt_tool(tool) and name in arguments:
++            name = f"arg{index}"
+         arguments.setdefault(name, value)
+     return _coerce_observer_arguments(arguments)
+ 
+@@ -487,6 +492,70 @@ def _scan_code_for_tool_calls(
+     return results
+ 
+ 
++def _is_mcpadapt_tool(tool: Any) -> bool:
++    """Recognize adapter instances even after their forward method is wrapped."""
++    return any(
++        cls.__module__ == "mcpadapt.smolagents_adapter" and cls.__name__ == "MCPAdaptTool"
++        for cls in type(tool).__mro__
++    )
++
++
++def _normalize_mcp_call_arguments(tool: Any, args: tuple, kwargs: dict) -> tuple:
++    """Adapt only MCPAdapt positional values; preserve invalid calls verbatim."""
++    inputs = getattr(tool, "inputs", None)
++    if not args or not _is_mcpadapt_tool(tool) or not isinstance(inputs, dict):
++        return args, kwargs
++    if len(args) == 1 and isinstance(args[0], Mapping) and not kwargs:
++        return args, kwargs
++    names = list(inputs)[:len(args)]
++    if len(args) > len(inputs) or any(name in kwargs for name in names):
++        return args, kwargs
++    return (), {**dict(zip(names, args)), **kwargs}
++
++
++def _tool_failure_hint(error: Exception, tools: dict, lang: str) -> Optional[str]:
++    """Identify terminal tool failures without classifying ordinary Python errors."""
++    tool_name = None
++    message = str(error)
++    current = error
++    seen = set()
++    while current is not None and id(current) not in seen:
++        seen.add(id(current))
++        candidate = getattr(current, "_nexent_failed_tool", None)
++        if candidate and (current is error or message.endswith(f"{type(current).__name__}: {current}")):
++            tool_name = candidate
++            message = str(current)
++            break
++        current = current.__cause__ or current.__context__
++    # Remote executors serialize exceptions, so the proxy includes the tool name.
++    message = re.sub(r"\x1b\[[0-9;]*m", "", message)
++    bridge_errors = list(re.finditer(
++        r"Local tool bridge request failed \[([A-Za-z_][A-Za-z_0-9]*)\]: ([\s\S]*)", message
++    ))
++    if bridge_errors:
++        tool_name, message = bridge_errors[-1].groups()
++    last_line = message.strip().splitlines()
++    last_line = last_line[-1] if last_line else type(error).__name__
++    tool = tools.get(tool_name)
++    if tool is None:
++        return None
++    inputs = getattr(tool, "inputs", None)
++    if not isinstance(inputs, dict):
++        return None
++    chinese = lang == "zh"
++    parameters = []
++    for name, schema in inputs.items():
++        optional = isinstance(schema, dict) and schema.get("nullable", False)
++        label = ("可选" if optional else "必填") if chinese else ("optional" if optional else "required")
++        parameters.append(f"{name} ({label})")
++    example = f"{tool_name}({', '.join(name + '=...' for name in inputs)})"
++    declared = ", ".join(parameters) or ("无" if chinese else "none")
++    if chinese:
++        return f"工具 {tool_name} 调用失败：{last_line}。该工具的参数：{declared}。请使用关键字参数重试，例如 {example}。"
++    return (f"Tool {tool_name} failed: {last_line}. Parameters: {declared}. "
++            f"Retry with keyword arguments, for example {example}.")
++
++
+ def _wrap_tool_for_observer(
+     tool: Any,
+     observer: "MessageObserver",
+@@ -503,6 +572,7 @@ def _wrap_tool_for_observer(
+     tool_name = str(getattr(tool, "name", "") or "")
+ 
+     def observed_forward(*args, **kwargs):
++        args, kwargs = _normalize_mcp_call_arguments(tool, args, kwargs)
+         tool_call_id = str(uuid.uuid4())
+         observer.add_message(
+             agent_name or "",
+@@ -513,7 +583,12 @@ def _wrap_tool_for_observer(
+             tool_call_id=tool_call_id,
+         )
+         with observer.tool_call_context(tool_call_id):
+-            return original_forward(*args, **kwargs)
++            try:
++                return original_forward(*args, **kwargs)
++            except Exception as exc:
++                # Preserve the original exception type and text for native callers.
++                exc._nexent_failed_tool = tool_name
++                raise
+ 
+     tool.forward = observed_forward
+     try:
+@@ -1732,6 +1807,14 @@ Additional Args:
+                     Group(Text("Execution logs:", style="bold"), Text(partial_logs)), level=LogLevel.INFO,
+                 )
+             error_msg, _ = self._screen_execution_output(str(e), code_action)
++            tool_hint = _tool_failure_hint(e, getattr(self, "tools", {}), getattr(self, "lang", "en"))
++            if tool_hint is not None:
++                details, _ = self._screen_execution_output(traceback.format_exc(), code_action)
++                logger.error("Tool execution failed:\n%s", details)
++                # Existing expandable execution logs are UI-only here; do not
++                # put this traceback in memory_step.observations or its error.
++                self.observer.add_message(self.agent_name, ProcessType.EXECUTION_LOGS, details)
++                error_msg, _ = self._screen_execution_output(tool_hint, code_action)
+             self.logger.log(
+                 f"[Code Execution] step={memory_step.step_number} failed after {exec_duration_ms:.1f}ms: {error_msg}",
+                 level=LogLevel.ERROR,
+diff --git a/sdk/nexent/core/agents/sandbox.py b/sdk/nexent/core/agents/sandbox.py
+index 0d5e83c..ec03586 100644
+--- a/sdk/nexent/core/agents/sandbox.py
++++ b/sdk/nexent/core/agents/sandbox.py
+@@ -1234,11 +1234,11 @@ class _ToolBridge:
+             "            error_message = error_result.get('error') or str(exc)\n"
+             "        except Exception:\n"
+             "            error_message = str(exc)\n"
+-            "        raise RuntimeError('Local tool bridge request failed: ' + error_message) from exc\n"
++            "        raise RuntimeError('Local tool bridge request failed [' + name + ']: ' + error_message) from exc\n"
+             "    except Exception as exc:\n"
+-            "        raise RuntimeError('Local tool bridge request failed: ' + str(exc)) from exc\n"
++            "        raise RuntimeError('Local tool bridge request failed [' + name + ']: ' + str(exc)) from exc\n"
+             "    if 'error' in result:\n"
+-            "        raise RuntimeError(result['error'])\n"
++            "        raise RuntimeError('Local tool bridge request failed [' + name + ']: ' + result['error'])\n"
+             "    return _nexent_decode_tool_bridge_value(result.get('result'))\n\n"
+             + "\n\n".join(definitions)
+         )
+diff --git a/test/sdk/core/agents/test_core_agent_tool_call_robustness.py b/test/sdk/core/agents/test_core_agent_tool_call_robustness.py
+new file mode 100644
+index 0000000..f85e3a3
+--- /dev/null
++++ b/test/sdk/core/agents/test_core_agent_tool_call_robustness.py
+@@ -0,0 +1,177 @@
++# Copyright (c) 2025-2026 Huawei Technologies Co., Ltd. All rights reserved.
++"""Argument and model-observation regressions using the existing agent fixtures."""
++
++import sys
++from collections import UserDict
++from types import ModuleType
++from unittest.mock import MagicMock
++
++import pytest
++
++from test_core_agent import TestRunStreamRealExecution as AgentFixtures
++from test_core_agent import core_agent_module as core
++
++
++@pytest.fixture
++def tool():
++    cls = type("MCPAdaptTool", (), {"__module__": "mcpadapt.smolagents_adapter"})
++    tool = cls()
++    tool.name = "cite"
++    tool.inputs = {"anchor_id": {}, "limit": {"nullable": True}}
++    tool.forward = MagicMock(side_effect=lambda *args, **kwargs: (args, kwargs))
++    return tool
++
++
++@pytest.mark.parametrize("args,kwargs,expected", [
++    (("anchor",), {}, {"anchor_id": "anchor"}),
++    (("anchor", 3), {}, {"anchor_id": "anchor", "limit": 3}),
++    (("anchor",), {"limit": 3}, {"anchor_id": "anchor", "limit": 3}),
++    ((), {"anchor_id": "anchor"}, {"anchor_id": "anchor"}),
++])
++def test_normalized_execution_and_observer_agree(tool, args, kwargs, expected):
++    observer = MagicMock()
++    core._wrap_tool_for_observer(tool, observer, "agent")
++    assert tool.forward(*args, **kwargs) == ((), expected)
++    assert observer.add_message.call_args.kwargs["tool_arguments"] == expected
++
++
++@pytest.mark.parametrize("args,kwargs", [
++    (("a", 1, 2), {}),
++    (("a",), {"anchor_id": "b"}),
++    (("a", 1), {"limit": 2}),
++])
++def test_invalid_calls_preserve_original_error(tool, args, kwargs):
++    original = ValueError("original adapter error")
++    forward = MagicMock(side_effect=original)
++    tool.forward = forward
++    core._wrap_tool_for_observer(tool, MagicMock(), "agent")
++    with pytest.raises(ValueError) as caught:
++        tool.forward(*args, **kwargs)
++    assert caught.value is original
++    assert str(caught.value) == "original adapter error"
++    forward.assert_called_once_with(*args, **kwargs)
++
++
++@pytest.mark.parametrize("mapping", [{"anchor_id": "a"}, UserDict({"anchor_id": "a"})])
++def test_mapping_object_passes_through_unchanged(tool, mapping):
++    original = tool.forward
++    observer = MagicMock()
++    core._wrap_tool_for_observer(tool, observer, "agent")
++    args, kwargs = tool.forward(mapping)
++    assert args[0] is mapping
++    assert kwargs == {}
++    assert original.call_args.args[0] is mapping
++    assert observer.add_message.call_args.kwargs["tool_arguments"] == dict(mapping)
++
++
++@pytest.mark.parametrize("inputs", [None, [], "schema", {}])
++def test_missing_or_invalid_inputs_preserve_call(tool, inputs):
++    tool.inputs = inputs
++    core._wrap_tool_for_observer(tool, MagicMock(), "agent")
++    assert tool.forward("a") == (("a",), {})
++
++
++def test_absent_inputs_preserve_call(tool):
++    del tool.inputs
++    core._wrap_tool_for_observer(tool, MagicMock(), "agent")
++    assert tool.forward("a") == (("a",), {})
++
++
++def test_local_python_signature_and_host_marker_are_not_reinterpreted():
++    class LocalTool:
++        name = "local"
++        inputs = {"different_schema_name": {}}
++        _nexent_execute_on_host = True
++
++        def forward(self, value, /):
++            return value
++
++    tool = LocalTool()
++    core._wrap_tool_for_observer(tool, MagicMock(), "agent")
++    assert tool.forward(42) == 42
++    with pytest.raises(TypeError):
++        tool.forward(different_schema_name=42)
++
++
++def test_wrapping_twice_does_not_duplicate_calls(tool):
++    observer = MagicMock()
++    core._wrap_tool_for_observer(tool, observer, "agent")
++    core._wrap_tool_for_observer(tool, observer, "agent")
++    tool.forward("a")
++    observer.add_message.assert_called_once()
++
++
++@pytest.mark.parametrize("lang,required,optional", [("zh", "必填", "可选"), ("en", "required", "optional")])
++def test_bridge_hint_keeps_last_error_and_parameters(tool, lang, required, optional):
++    error = RuntimeError("Cell In[4]\nbridge stack\nRuntimeError: Local tool bridge request failed [cite]: "
++                         "server detail\nanchor missing")
++    hint = core._tool_failure_hint(error, {"cite": tool}, lang)
++    assert "anchor missing" in hint
++    assert f"anchor_id ({required})" in hint
++    assert f"limit ({optional})" in hint
++    assert "cite(anchor_id=..., limit=...)" in hint
++    assert "Cell" not in hint and "stack" not in hint and "server detail" not in hint
++
++
++def test_local_exception_chain_identifies_tool_without_changing_exception(tool):
++    tool.forward = MagicMock(side_effect=ValueError("anchor missing"))
++    core._wrap_tool_for_observer(tool, MagicMock(), "agent")
++    try:
++        try:
++            tool.forward("a")
++        except ValueError as original:
++            raise RuntimeError(f"Code execution failed: ValueError: {original}") from original
++    except RuntimeError as error:
++        assert "anchor_id" in core._tool_failure_hint(error, {"cite": tool}, "en")
++
++
++def test_caught_tool_error_does_not_relabel_later_python_error(tool):
++    tool.forward = MagicMock(side_effect=ValueError("anchor missing"))
++    core._wrap_tool_for_observer(tool, MagicMock(), "agent")
++    try:
++        try:
++            tool.forward("a")
++        except ValueError:
++            raise NameError("ordinary Python error")
++    except NameError as error:
++        assert core._tool_failure_hint(error, {"cite": tool}, "en") is None
++
++
++@pytest.mark.parametrize("error", [SyntaxError("invalid syntax"), NameError("missing variable"),
++                                    RuntimeError("Local tool bridge request failed [unknown]: offline")])
++def test_non_tool_errors_are_not_summarized(tool, error):
++    assert core._tool_failure_hint(error, {"cite": tool}, "zh") is None
++
++
++@pytest.mark.parametrize("tool_failure", [True, False])
++def test_step_memory_shortens_only_tool_errors_and_retains_ui_details(monkeypatch, caplog, tool, tool_failure):
++    agent, step, _ = AgentFixtures()._create_cmsr_007_step_agent('<code>cite("a")</code>')
++    agent.lang = "zh"
++    agent.tools = {"cite": tool}
++    agent._screen_execution_output = lambda text, code: (text, None)
++    full_error = ("Cell In[4]\nbridge stack\nRuntimeError: Local tool bridge request failed [cite]: bad anchor"
++                  if tool_failure else "NameError: missing variable")
++    error = RuntimeError(full_error)
++    error.execution_logs = "partial stdout"
++    agent.python_executor = MagicMock(side_effect=error)
++    sandbox = ModuleType(f"{core.__package__}.sandbox")
++    sandbox._execute_with_tool_context = lambda executor, code: executor(code)
++    monkeypatch.setitem(sys.modules, sandbox.__name__, sandbox)
++
++    class ExecutionError(Exception):
++        def __init__(self, message, logger):
++            super().__init__(message)
++
++    monkeypatch.setattr(core, "AgentExecutionError", ExecutionError)
++    monkeypatch.setattr(core, "ToolInputBlockedError", type("BlockedError", (Exception,), {}))
++    with pytest.raises(ExecutionError) as caught:
++        list(agent._step_stream(step))
++    assert step.observations == "partial stdout"
++    if tool_failure:
++        assert "anchor_id" in str(caught.value)
++        assert "bridge stack" not in str(caught.value)
++        assert "bridge stack" in caplog.text and "Traceback" in caplog.text
++        assert any("bridge stack" in str(call.args[2]) for call in agent.observer.add_message.call_args_list)
++    else:
++        assert str(caught.value) == full_error
++        assert not any("Traceback" in str(call.args[2]) for call in agent.observer.add_message.call_args_list)
+diff --git a/test/sdk/core/agents/test_tool_call_bridge_robustness.py b/test/sdk/core/agents/test_tool_call_bridge_robustness.py
+new file mode 100644
+index 0000000..a6929ea
+--- /dev/null
++++ b/test/sdk/core/agents/test_tool_call_bridge_robustness.py
+@@ -0,0 +1,127 @@
++# Copyright (c) 2025-2026 Huawei Technologies Co., Ltd. All rights reserved.
++"""Exercise the actual adapter, local interpreter and generated bridge proxy."""
++
++import json
++import logging
++import threading
++from io import BytesIO
++from unittest.mock import MagicMock
++
++import mcp.types
++import pytest
++from mcpadapt.smolagents_adapter import SmolAgentsAdapter
++from smolagents.local_python_executor import evaluate_python_code
++
++from nexent.core.agents.core_agent import _tool_failure_hint, _wrap_tool_for_observer
++from nexent.core.agents.sandbox import _ToolBridge
++from nexent.core.agents.tool_user_context import apply_user_context_to_mcp_tool
++
++
++@pytest.fixture
++def adapted_tool():
++    calls = []
++
++    def call(arguments):
++        calls.append(arguments)
++        return mcp.types.CallToolResult(content=[mcp.types.TextContent(type="text", text="found")])
++
++    tool = SmolAgentsAdapter().adapt(call, mcp.types.Tool(
++        name="cite", description="Cite an anchor", inputSchema={
++            "type": "object", "properties": {
++                "anchor_id": {"type": "string"}, "limit": {"type": "integer"},
++                "user_id": {"type": "string"},
++            }, "required": ["anchor_id"],
++        },
++    ))
++    apply_user_context_to_mcp_tool(tool, {"user_id": "trusted"})
++    _wrap_tool_for_observer(tool, MagicMock(), "agent")
++    return tool, calls
++
++
++@pytest.mark.parametrize("code,expected", [
++    ('cite("a")', {"anchor_id": "a", "user_id": "trusted"}),
++    ('cite("a", 2)', {"anchor_id": "a", "limit": 2, "user_id": "trusted"}),
++    ('cite("a", limit=2)', {"anchor_id": "a", "limit": 2, "user_id": "trusted"}),
++    ('cite({"anchor_id": "a", "user_id": "untrusted"})', {"anchor_id": "a", "user_id": "trusted"}),
++])
++def test_actual_adapter_local_execution_and_user_context(adapted_tool, code, expected):
++    tool, calls = adapted_tool
++    output, _ = evaluate_python_code(code, static_tools={"cite": tool})
++    assert output == "found"
++    assert calls == [expected]
++    assert "user_id" not in tool.inputs
++
++
++def test_actual_adapter_conflict_keeps_native_error(adapted_tool):
++    tool, calls = adapted_tool
++    with pytest.raises(ValueError, match="does not support multiple positional arguments"):
++        tool.forward("a", anchor_id="b")
++    assert calls == []
++
++
++def test_actual_local_interpreter_retains_tool_failure_identity(adapted_tool):
++    tool, calls = adapted_tool
++    with pytest.raises(Exception) as caught:
++        evaluate_python_code('cite("a", anchor_id="b")', static_tools={"cite": tool})
++    hint = _tool_failure_hint(caught.value, {"cite": tool}, "en")
++    assert "does not support multiple positional arguments" in hint
++    assert "anchor_id (required)" in hint
++    assert "Code execution failed at line" not in hint
++    assert calls == []
++
++
++@pytest.fixture
++def bridge(adapted_tool):
++    # Avoid starting a network service: retain the real context and dispatch code.
++    tool, _ = adapted_tool
++    bridge = object.__new__(_ToolBridge)
++    bridge._tools = {"cite": tool}
++    bridge._context_lock = threading.Lock()
++    bridge._execution_contexts = {}
++    bridge._closed = False
++    bridge._token = "unit-test-token"
++    bridge.port = 12345
++    bridge._request_timeout_seconds = 1
++    bridge._logger = logging.getLogger(__name__)
++    return bridge
++
++
++def test_generated_proxy_round_trip_dispatches_normalized_arguments(bridge, adapted_tool, monkeypatch):
++    tool, calls = adapted_tool
++    namespace = {}
++    exec(bridge.proxy_code({"cite": tool}, bridge_host="localhost"), namespace)
++
++    def request(req, **kwargs):
++        result = bridge._invoke_tool(json.loads(req.data))
++        return BytesIO(json.dumps({"result": result}).encode())
++
++    monkeypatch.setattr(namespace["_nexent_urllib"], "urlopen", request)
++    with bridge.execution_context() as execution_id:
++        exec(bridge.execution_proxy_code(execution_id), namespace)
++        assert namespace["cite"]("a", limit=2) == "found"
++    assert calls == [{"anchor_id": "a", "limit": 2, "user_id": "trusted"}]
++    assert not bridge._execution_contexts
++
++
++@pytest.mark.parametrize("failure", ["transport", "http", "result"])
++def test_generated_proxy_failure_identifies_tool_and_short_hint(bridge, adapted_tool, monkeypatch, failure):
++    from urllib.error import HTTPError, URLError
++
++    tool, _ = adapted_tool
++    namespace = {}
++    exec(bridge.proxy_code({"cite": tool}, bridge_host="localhost"), namespace)
++
++    def request(req, **kwargs):
++        if failure == "http":
++            raise HTTPError(req.full_url, 500, "failed", {}, BytesIO(b'{"error":"bad anchor"}'))
++        if failure == "result":
++            return BytesIO(b'{"error":"bad anchor"}')
++        raise URLError("offline")
++
++    monkeypatch.setattr(namespace["_nexent_urllib"], "urlopen", request)
++    with pytest.raises(RuntimeError) as caught:
++        namespace["cite"]("a")
++    assert "Local tool bridge request failed [cite]:" in str(caught.value)
++    hint = _tool_failure_hint(caught.value, {"cite": tool}, "zh")
++    assert "anchor_id" in hint and "user_id" not in hint
++    assert "Traceback" not in hint
+-- 
+2.53.0.windows.1
+

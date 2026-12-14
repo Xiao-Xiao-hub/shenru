@@ -1,0 +1,387 @@
+# GB 46768—2025《有限空间作业安全技术规范》义务清单（金标 / 已确认种子）
+#
+# 来历：依据标准原文逐条编写，经人工确认。它有两个用途：
+#   1. 作为已确认的义务节点入库；
+#   2. 作为“半自动抽取”评测（E6）的金标，评估自动抽取在人工确认前的质量。
+# 每条义务对应标准的一个规范性条款或列项；clause 是 GB46768-2025 内的条款编号。
+#
+# 字段：
+#   subject     责任主体
+#   modality    MUST / MUST_NOT
+#   phase       日常管理 / 作业前 / 作业中 / 作业后
+#   element     管理环节（ControlElement）
+#   summary     一句话要求
+#   applies_when 适用条件（表达式；空 = 总是适用）
+#   check       核查条件（表达式；null = 只能现场确认，材料无法证明）
+#   claim       表单里“声称已做到”的勾选项路径。勾了但 check 缺证据 → 声明无佐证；勾了但 check 不成立 → 材料矛盾
+#   verify      document（查材料）/ onsite（勘察现场）/ both
+#   severity    blocking（不满足不得进入）/ major（须整改）/ minor（记录性）
+#
+#   kind        consistency = 跨材料一致性规则。它们由本系统依据“证实方法”（第 8 章）和表单的填写说明设定，
+#               用来核对几份材料是不是同一次作业、时间先后是否合理；不是标准条文的逐字要求，输出时会注明。
+#
+# 事实路径的含义见 job_facts.schema.yaml。
+
+doc: GB46768-2025
+effective_from: "2026-05-01"
+# 第 1 章。保留旧合称供已发布的问答使用，经营不带储存不属于排除范围。
+scope_excluded: [危险化学品生产经营, 化工, 医药, 船舶]
+scope_members:
+  危险化学品生产经营: [危险化学品生产, 危险化学品经营（带储存）]
+
+table_sources: {gas_alarm_ppm: 附录C, gas_alarm_mgm3: 附录C}
+
+tables:
+  gas_alarm_ppm:        # 附录 C，换算结果（ppm，20℃、101.325kPa）
+    硫化氢: 7
+    氯化氢: 4.9
+    氰化氢: 0.8
+    磷化氢: 0.2
+    溴化氢: 2.9
+    一氧化碳: 25
+    一氧化氮: 8
+    二氧化碳: 9830
+    二氧化氮: 5.2
+    二氧化硫: 3.7
+    二硫化碳: 3.1
+    苯: 1.8
+    甲苯: 26
+    二甲苯: 22
+    乙苯: 34
+    氨: 42
+    氯: 0.3
+    甲醛: 0.4
+    乙酸: 8
+    丙酮: 186
+  gas_alarm_mgm3:       # 附录 C，质量浓度（mg/m3）
+    硫化氢: 10
+    氯化氢: 7.5
+    氰化氢: 1
+    磷化氢: 0.3
+    溴化氢: 10
+    一氧化碳: 30
+    一氧化氮: 10
+    二氧化碳: 18000
+    二氧化氮: 10
+    二氧化硫: 10
+    二硫化碳: 10
+    苯: 6
+    甲苯: 100
+    二甲苯: 100
+    乙苯: 150
+    氨: 30
+    氯: 1
+    甲醛: 0.5
+    乙酸: 20
+    丙酮: 450
+
+# 由作业内容推导出的情境（确定性规则，各自有条款依据）
+derive:
+  - set: job.gas_risk_during
+    when: "contains(job.activity, '清淤') or contains(job.activity, '涂装') or contains(job.activity, '防水') or contains(job.activity, '防腐') or contains(job.activity, '焊接')"
+    basis: "6.2.4.d"
+  - set: job.explosive_risk
+    when: "contains(risk.hazards, '沼气燃爆') or contains(risk.hazards, '爆炸') or contains(risk.hazards, '燃爆') or contains(risk.gases, '甲烷') or contains(risk.gases, '沼气')"
+    basis: "4.5.2.a"
+
+obligations:
+  # ───────────── 4 安全管理 ─────────────
+  - {clause: "4.1.1", subject: 存在有限空间的单位, modality: MUST, phase: 日常管理, element: 辨识台账,
+     summary: 辨识本单位有限空间，建立管理台账并及时更新（本次作业的空间应在台账内）,
+     check: "any_of(ledger.entries, 'same(name, permit.space_name)')", verify: document, severity: major}
+  - {clause: "4.1.2", subject: 存在有限空间的单位, modality: MUST, phase: 日常管理, element: 辨识台账,
+     summary: 台账包括有限空间名称、位置和主要危险因素,
+     check: "all_of(ledger.entries, 'filled(name) and filled(location) and filled(hazards)')", verify: document, severity: minor}
+  - {clause: "4.2.1", subject: 存在有限空间的单位, modality: MUST, phase: 日常管理, element: 警示标志,
+     summary: 有限空间出入口等周边醒目位置设置明显的安全警示标志,
+     check: "site.warning_sign == True", verify: both, severity: major}
+  - {clause: "4.2.2", subject: 存在有限空间的单位, modality: MUST, phase: 日常管理, element: 警示标志,
+     summary: 多个有限空间集中布置的场所，在显著位置设置安全风险告知牌,
+     applies_when: "job.multi_space_site == True", check: "site.board == True", verify: both, severity: minor}
+  - {clause: "4.3.1", subject: 作业单位, modality: MUST, phase: 日常管理, element: 管理制度,
+     summary: 制度中明确审批人、作业负责人、监护人、作业人职责，以及培训、审批、设备设施管理、操作规程,
+     check: "subset(['人员职责', '安全培训', '作业审批', '设备设施管理', '操作规程'], rules.operation.covers)", verify: document, severity: major}
+  - {clause: "4.3.2", subject: 发包单位, modality: MUST, phase: 日常管理, element: 管理制度,
+     summary: 发包单位制度中明确审批人、现场安全检查人员职责，以及培训、发包管理,
+     applies_when: "job.outsourced == True",
+     check: "subset(['人员职责', '安全培训', '发包管理'], rules.contractor.covers)", verify: document, severity: minor}
+  - {clause: "4.4.1", subject: 作业单位, modality: MUST, phase: 日常管理, element: 安全培训,
+     summary: 对审批人、作业负责人、监护人、作业人、应急救援人员进行专题安全培训（本次作业每名相关人员都应有培训记录）,
+     check: "all_of(people.operation, 'filled(lookup(training.records, \"person\", name, \"date\"))')", verify: document, severity: major}
+  - {clause: "4.4.2", subject: 发包单位, modality: MUST, phase: 日常管理, element: 安全培训,
+     summary: 发包单位对其审批人、现场安全检查人员进行专题安全培训,
+     applies_when: "job.outsourced == True",
+     check: "all_of(people.contractor, 'filled(lookup(training.records, \"person\", name, \"date\"))')", verify: document, severity: major}
+  - {clause: "4.4.3", subject: 作业单位, modality: MUST, phase: 日常管理, element: 安全培训,
+     summary: 专题培训至少每年 1 次，人员考核合格后方可从事有限空间作业相关工作,
+     check: "all_of(people.operation, 'lookup(training.records, \"person\", name, \"passed\") == True and days_between(lookup(training.records, \"person\", name, \"date\"), job.date) >= 0 and days_between(lookup(training.records, \"person\", name, \"date\"), job.date) <= 365')",
+     claim: permit.measures.trained, verify: document, severity: blocking}
+  - {clause: "4.4.4", subject: 作业单位, modality: MUST, phase: 日常管理, element: 安全培训,
+     summary: 培训内容包括法规标准、事故案例、危险因素和防护措施、管理要求、操作流程、设备设施使用、应急处置,
+     check: "subset(['法律法规和标准', '事故案例', '危险因素和防护措施', '安全管理要求', '安全操作流程', '设备设施使用', '应急处置措施'], training.topics)", verify: document, severity: minor}
+  - {clause: "4.4.5", subject: 作业单位和发包单位, modality: MUST, phase: 日常管理, element: 安全培训,
+     summary: 如实记录培训时间、内容、师资、人员、考核结果，签到表、讲义、影像资料归档,
+     check: "training.archive.sign_in == True and training.archive.materials == True", verify: document, severity: minor}
+  - {clause: "4.5.1", subject: 作业单位, modality: MUST, phase: 日常管理, element: 设备设施,
+     summary: 配备安全防护和应急救援设备设施并建立设备设施管理台账,
+     check: "equipment.ledger_exists == True", claim: permit.measures.equipped, verify: both, severity: major}
+  - {clause: "4.5.2.a", subject: 作业单位, modality: MUST, phase: 日常管理, element: 设备设施,
+     summary: 存在爆炸危险的场所，检测仪、通风设备、照明、通讯等电气设备应防爆（符合 GB/T 3836.1）,
+     applies_when: "job.explosive_risk == True", check: "equipment.explosion_proof == True", verify: both, severity: blocking}
+  - {clause: "4.5.2.b", subject: 作业单位, modality: MUST, phase: 日常管理, element: 设备设施,
+     summary: 气体检测报警仪符合 GB 12358，检测范围满足工作要求,
+     check: "equipment.detector.gb12358 == True", verify: document, severity: minor}
+  - {clause: "4.5.2.c.1", subject: 作业单位, modality: MUST, phase: 日常管理, element: 设备设施,
+     summary: 氧气报警值：缺氧 19.5% VOL、富氧 23.5% VOL,
+     check: "equipment.detector.alarm.O2_low == 19.5 and equipment.detector.alarm.O2_high == 23.5", verify: both, severity: major}
+  - {clause: "4.5.2.c.2", subject: 作业单位, modality: MUST, phase: 日常管理, element: 设备设施,
+     summary: 可燃性气体报警值为爆炸下限的 10%,
+     check: "equipment.detector.alarm.LEL == 10", verify: both, severity: major}
+  - {clause: "4.5.2.c.3", subject: 作业单位, modality: MUST, phase: 日常管理, element: 设备设施,
+     summary: 有毒有害气体报警值按 GBZ 2.1 的容许浓度设置（硫化氢、一氧化碳见附录 C；有更严企业设定值时按企业设定值核对）,
+     check: "equipment.detector.alarm.H2S <= limit('gas_alarm_ppm', '硫化氢') and equipment.detector.alarm.H2S <= limit('enterprise_alarm_ppm', '硫化氢') and equipment.detector.alarm.CO <= limit('gas_alarm_ppm', '一氧化碳') and equipment.detector.alarm.CO <= limit('enterprise_alarm_ppm', '一氧化碳')", verify: both, severity: major}
+  - {clause: "4.5.2.d", subject: 作业单位, modality: MUST, phase: 日常管理, element: 设备设施,
+     summary: 气体检测报警仪每年至少检定或校准 1 次，量值准确后方可使用,
+     check: "days_between(equipment.detector.calibrated_on, job.date) >= 0 and days_between(equipment.detector.calibrated_on, job.date) <= 365", verify: document, severity: blocking}
+  - {clause: "4.5.2.e", subject: 作业单位, modality: MUST, phase: 日常管理, element: 设备设施,
+     summary: 配备的呼吸器、安全带、安全绳、安全帽等个体防护装备符合相应国家或行业标准,
+     check: "equipment.ppe_certified == True", verify: both, severity: minor}
+  - {clause: "4.5.2.f", subject: 作业单位, modality: MUST, phase: 日常管理, element: 设备设施,
+     summary: 呼吸器气瓶定期检验并在检验有效期内使用,
+     applies_when: "exists(equipment.cylinder)",
+     check: "days_between(job.date, equipment.cylinder.valid_until) >= 0", verify: both, severity: major}
+  - {clause: "4.5.2.g", subject: 作业单位, modality: MUST_NOT, phase: 日常管理, element: 设备设施,
+     summary: 照明灯具额定电压不超过 36 V；金属结构内不超过 24 V；潮湿环境不超过 12 V,
+     applies_when: "exists(equipment.lighting_voltage)",
+     check: "equipment.lighting_voltage <= 36 and (not contains(job.env, '金属结构') or equipment.lighting_voltage <= 24) and (not contains(job.env, '潮湿') or equipment.lighting_voltage <= 12)", verify: both, severity: blocking}
+  - {clause: "4.5.3", subject: 作业单位, modality: MUST, phase: 日常管理, element: 设备设施,
+     summary: 安排人员负责设备设施的采购、维护、保养、检验、检定、校准、报废和更换,
+     check: "filled(equipment.keeper)", verify: document, severity: minor}
+  - {clause: "4.6.1", subject: 作业单位, modality: MUST, phase: 日常管理, element: 应急预案演练,
+     summary: 制定有限空间作业事故专项应急预案或现场处置方案,
+     check: "emergency.plan.exists == True", claim: permit.measures.emergency_ready, verify: document, severity: major}
+  - {clause: "4.6.2", subject: 作业单位, modality: MUST, phase: 日常管理, element: 应急预案演练,
+     summary: 专项应急预案每年至少演练 1 次，现场处置方案每半年至少演练 1 次,
+     check: "(emergency.plan.kind == '专项应急预案' and any_of(emergency.drills, 'days_between(date, job.date) >= 0 and days_between(date, job.date) <= 365')) or (emergency.plan.kind == '现场处置方案' and any_of(emergency.drills, 'days_between(date, job.date) >= 0 and days_between(date, job.date) <= 183'))", verify: document, severity: major}
+  - {clause: "4.6.2", id_suffix: eval, subject: 作业单位, modality: MUST, phase: 日常管理, element: 应急预案演练,
+     summary: 演练后评估效果，演练记录和评估报告归档,
+     check: "all_of(emergency.drills, 'evaluated == True')", verify: document, severity: minor}
+  - {clause: "4.7.1", subject: 发包单位, modality: MUST, phase: 日常管理, element: 发包管理,
+     summary: 发包给具备安全生产条件的作业单位，审核其条件并留存审核记录,
+     applies_when: "job.outsourced == True", check: "contract.review_record == True", verify: document, severity: major}
+  - {clause: "4.7.2", subject: 发包单位与作业单位, modality: MUST, phase: 日常管理, element: 发包管理,
+     summary: 安全生产管理协议或合同中明确各自职责，含常态安全职责和紧急情况应急处置职责,
+     applies_when: "job.outsourced == True",
+     check: "contract.agreement.exists == True and contract.agreement.duties_normal == True and contract.agreement.duties_emergency == True", verify: document, severity: major}
+  - {clause: "4.7.3", subject: 发包单位, modality: MUST, phase: 日常管理, element: 发包管理,
+     summary: 发包单位对发包作业统一协调管理并进行现场安全检查，发现问题督促整改,
+     applies_when: "job.outsourced == True", check: "contract.site_inspection == True", verify: both, severity: major}
+
+  # ───────────── 5 作业前 ─────────────
+  - {clause: "5.1.1", subject: 作业单位, modality: MUST, phase: 作业前, element: 风险评估,
+     summary: 作业前进行风险评估，分析危险因素并提出消除、控制措施,
+     check: "risk.exists == True and filled(risk.hazards) and filled(risk.measures)", claim: permit.measures.risk_assessed, verify: document, severity: blocking}
+  - {clause: "5.1.2", subject: 发包单位, modality: MUST, phase: 作业前, element: 风险评估,
+     summary: 涉及发包的，发包单位参与风险评估或提供必要信息,
+     applies_when: "job.outsourced == True", check: "risk.contractor_participated == True", verify: document, severity: minor}
+  - {clause: "5.2.1", subject: 作业单位, modality: MUST, phase: 作业前, element: 作业审批,
+     summary: 填写审批表，经作业负责人同意、作业审批人审批,
+     check: "permit.supervisor_opinion.agree == True and permit.supervisor_opinion.signed == True and permit.approver.approved == True and permit.approver.signed == True", verify: document, severity: blocking}
+  - {clause: "5.2.1", id_suffix: contractor, subject: 发包单位, modality: MUST, phase: 作业前, element: 作业审批,
+     summary: 涉及发包的，还应经发包单位作业审批人审批,
+     applies_when: "job.outsourced == True",
+     check: "permit.contractor_approver.approved == True and permit.contractor_approver.signed == True", verify: document, severity: blocking}
+  - {clause: "5.2.1", id_suffix: before-entry, subject: 作业单位, modality: MUST, phase: 作业前, element: 作业审批, kind: consistency,
+     summary: 审批应在进入作业之前完成（审批时间早于实际作业开始时间）,
+     check: "minutes_between(permit.approver.time, entry.actual_start) >= 0", verify: document, severity: blocking}
+  - {clause: "5.2.2", subject: 作业单位, modality: MUST, phase: 作业前, element: 作业审批,
+     summary: 审批表内容齐全（空间名称、单位、内容、时间、人员、危险因素、防护措施、意见及签字）,
+     check: "filled(permit.space_name) and filled(permit.unit) and filled(permit.content) and filled(permit.planned_start) and filled(permit.planned_end) and filled(permit.supervisor) and filled(permit.attendant) and filled(permit.operators) and filled(permit.hazards)", verify: document, severity: major}
+  - {clause: "5.2.2", id_suffix: window, subject: 作业单位, modality: MUST, phase: 作业前, element: 作业审批, kind: consistency,
+     summary: 实际作业时间应在审批的计划作业时间之内,
+     check: "minutes_between(permit.planned_start, entry.actual_start) >= 0 and minutes_between(entry.actual_start, permit.planned_end) >= 0", verify: document, severity: major}
+  - {clause: "5.3", subject: 作业负责人, modality: MUST, phase: 作业前, element: 安全交底,
+     summary: 对实施作业的全体人员进行安全交底，交底人和被交底人签字确认（作业人、监护人都应在交底名单内）,
+     check: "briefing.exists == True and subset(permit.operators, briefing.attendees) and contains(briefing.attendees, permit.attendant) and briefing.signed_all == True", claim: entry.confirm.briefed, verify: document, severity: blocking}
+  - {clause: "5.3", id_suffix: content, subject: 作业负责人, modality: MUST, phase: 作业前, element: 安全交底,
+     summary: 交底内容包括作业内容、分工、危险因素、安全要求和应急处置措施,
+     check: "subset(['作业内容', '作业分工', '危险因素', '安全要求', '应急处置措施'], briefing.covers)", verify: document, severity: minor}
+  - {clause: "5.3", id_suffix: before-entry, subject: 作业负责人, modality: MUST, phase: 作业前, element: 安全交底, kind: consistency,
+     summary: 交底应在进入作业之前完成,
+     check: "minutes_between(briefing.time, entry.actual_start) >= 0", verify: document, severity: major}
+  - {clause: "5.4", subject: 作业单位, modality: MUST, phase: 作业前, element: 警示标志,
+     summary: 封闭作业区域，并在出入口周边醒目位置设置安全风险告知牌,
+     check: "site.enclosed == True and site.board == True", claim: entry.confirm.enclosed, verify: both, severity: major}
+  - {clause: "5.5", subject: 作业单位, modality: MUST, phase: 作业前, element: 设备设施,
+     summary: 检查安全防护和应急救援设备设施的齐备性、安全性和完好性,
+     check: "equipment.pre_check == True", claim: entry.confirm.equipment, verify: both, severity: major}
+  - {clause: "5.6.1", subject: 作业单位, modality: MUST, phase: 作业前, element: 隔离清除置换,
+     summary: 存在危及作业安全的物料、能量、设备设施时，采取隔断、封堵、关闭、移除等隔离措施，并上锁挂牌或专人看管,
+     applies_when: "job.needs_isolation == True",
+     check: "isolation.done == True and (isolation.lockout == True or isolation.guarded == True)", claim: entry.confirm.isolated, verify: both, severity: blocking}
+  - {clause: "5.6.2", subject: 作业单位, modality: MUST, phase: 作业前, element: 隔离清除置换,
+     summary: 空间内盛装或残留物料可能危害作业时，清空、清洗或置换,
+     applies_when: "job.residue_hazard == True", check: "cleaning.done == True", claim: entry.confirm.cleaned, verify: both, severity: major}
+  - {clause: "5.7.1", subject: 作业人员, modality: MUST, phase: 作业前, element: 通风,
+     summary: 在有限空间外上风侧开启出入口等进行自然通风,
+     check: "ventilation.natural == True", claim: entry.confirm.natural_vent, verify: both, severity: major}
+  - {clause: "5.7.2", subject: 作业人员, modality: MUST, phase: 作业前, element: 通风,
+     summary: 存在爆炸危险的，开启出入口时采取防爆措施,
+     applies_when: "job.explosive_risk == True", check: null, verify: onsite, severity: blocking}
+  - {clause: "5.8.1", subject: 作业单位, modality: MUST, phase: 作业前, element: 气体检测,
+     summary: 调查有限空间、连通管道及周边环境，分析可能存在的危害气体种类,
+     check: "filled(risk.gases)", verify: document, severity: major}
+  - {clause: "5.8.2", subject: 作业单位, modality: MUST, phase: 作业前, element: 气体检测,
+     summary: 针对性检测，至少检测氧气、可燃气、硫化氢和一氧化碳,
+     check: "all_of(gas.initial, 'filled(O2) and filled(LEL) and filled(H2S) and filled(CO)')", verify: document, severity: blocking}
+  - {clause: "5.8.2", id_suffix: targeted, subject: 作业单位, modality: MUST, phase: 作业前, element: 气体检测,
+     summary: 风险评估识别出的其他危害气体也应检测并记录浓度，缺少逐气体浓度与限值核对的须人工核验,
+     applies_when: "filled(risk.other_gases)",
+     check: "subset(risk.other_gases, gas.other_tested) and other_gases_ok(risk.other_gases, gas.other_readings)", verify: document, severity: major}
+  - {clause: "5.8.3", subject: 作业单位, modality: MUST, phase: 作业前, element: 气体检测,
+     summary: 气体环境复杂、自身不具备检测能力的，委托有能力的单位检测,
+     applies_when: "job.complex_gas == True", check: "gas.outsourced_test == True", verify: document, severity: major}
+  - {clause: "5.8.4", subject: 作业单位, modality: MUST, phase: 作业前, element: 气体检测,
+     summary: 空间内仍有积水、积泥或残渣时，在空间外用安全工具搅动使危害气体释放后再检测,
+     applies_when: "job.residue == True", check: null, verify: onsite, severity: major}
+  - {clause: "5.8.5", subject: 检测人员, modality: MUST, phase: 作业前, element: 气体检测,
+     summary: 在有限空间外上风侧使用泵吸式气体检测报警仪检测,
+     check: "equipment.detector.pump == True", verify: both, severity: major}
+  - {clause: "5.8.6.a", subject: 检测人员, modality: MUST, phase: 作业前, element: 气体检测,
+     summary: 竖直方向检测点不少于 3 个（竖向不足 2 m 的设上、下 2 个点）,
+     applies_when: "job.orientation == '竖直'",
+     check: "count(gas.initial) >= 3 or (job.depth_m < 2 and count(gas.initial) >= 2)", verify: document, severity: major}
+  - {clause: "5.8.6.b", subject: 检测人员, modality: MUST, phase: 作业前, element: 气体检测,
+     summary: 水平方向检测点不少于 2 个,
+     applies_when: "job.orientation == '水平'", check: "count(gas.initial) >= 2", verify: document, severity: major}
+  - {clause: "5.8.7", subject: 检测人员, modality: MUST, phase: 作业前, element: 气体检测,
+     summary: 如实记录检测位置、时间、气体种类和浓度，检测人员签字确认,
+     check: "all_of(gas.initial, 'filled(position) and filled(time)') and gas.inspector.signed == True", verify: document, severity: major}
+  - {clause: "5.9.1.a", subject: 作业单位, modality: MUST, phase: 作业前, element: 环境判定,
+     summary: 进入前最后一次检测的氧含量为 19.5%～23.5% VOL，方可作业,
+     check: "all_of(gas.pre_entry, 'O2 >= 19.5 and O2 <= 23.5')", claim: entry.confirm.gas_ok, verify: document, severity: blocking}
+  - {clause: "5.9.1.b", subject: 作业单位, modality: MUST, phase: 作业前, element: 环境判定,
+     summary: 进入前最后一次检测的可燃性气体浓度不大于爆炸下限的 10%，方可作业,
+     check: "all_of(gas.pre_entry, 'LEL <= 10')", claim: entry.confirm.gas_ok, verify: document, severity: blocking}
+  - {clause: "5.9.1.c", subject: 作业单位, modality: MUST, phase: 作业前, element: 环境判定,
+     summary: 进入前最后一次检测的有毒有害气体浓度不大于容许浓度（硫化氢 7 ppm、一氧化碳 25 ppm；其他已辨识毒气须逐项核对实测浓度与限值），方可作业,
+     check: "all_of(gas.pre_entry, 'H2S <= limit(\"gas_alarm_ppm\", \"硫化氢\") and CO <= limit(\"gas_alarm_ppm\", \"一氧化碳\")') and other_gases_ok(risk.other_gases, gas.other_readings)", claim: entry.confirm.gas_ok, verify: document, severity: blocking}
+  - {clause: "5.9.1", id_suffix: verdict, subject: 检测人员, modality: MUST, phase: 作业前, element: 环境判定, kind: consistency,
+     summary: 记录表上“合格”的判定应与实测数值一致,
+     check: "all_of(gas.initial, 'verdict != \"合格\" or (O2 >= 19.5 and O2 <= 23.5 and LEL <= 10 and H2S <= limit(\"gas_alarm_ppm\", \"硫化氢\") and CO <= limit(\"gas_alarm_ppm\", \"一氧化碳\"))')", verify: document, severity: blocking}
+  - {clause: "5.9.1", id_suffix: before-entry, subject: 作业单位, modality: MUST, phase: 作业前, element: 环境判定, kind: consistency,
+     summary: 先检测、后作业：进入前的检测时间应早于实际进入时间,
+     check: "all_of(gas.pre_entry, 'minutes_between(time, entry.actual_start) >= 0')", claim: entry.confirm.gas_ok, verify: document, severity: blocking}
+  - {clause: "5.9.2", subject: 作业单位, modality: MUST, phase: 作业前, element: 通风,
+     summary: 初始检测不合格的不应作业，应进行机械通风并再次检测,
+     applies_when: "any_of(gas.initial, 'O2 < 19.5 or O2 > 23.5 or LEL > 10 or H2S > limit(\"gas_alarm_ppm\", \"硫化氢\") or CO > limit(\"gas_alarm_ppm\", \"一氧化碳\")')",
+     check: "ventilation.mechanical == True and count(gas.recheck) >= 1", verify: document, severity: blocking}
+  - {clause: "5.10.1", subject: 作业单位, modality: MUST_NOT, phase: 作业前, element: 通风,
+     summary: 向空间内输送清洁空气，不应使用纯氧或富氧空气通风,
+     applies_when: "ventilation.mechanical == True", check: "ventilation.medium == '清洁空气'", verify: both, severity: blocking}
+  - {clause: "5.10.2", subject: 作业单位, modality: MUST, phase: 作业前, element: 通风,
+     summary: 移动通风设备与风管配合使用：单出入口时风管置于底部且不触底；多出入口时近作业人处送风、远处排风,
+     applies_when: "ventilation.mechanical == True", check: null, verify: onsite, severity: major}
+  - {clause: "5.11.1", subject: 作业单位, modality: MUST, phase: 作业前, element: 气体检测,
+     summary: 机械通风后按 5.8、5.9 再次检测和判定,
+     applies_when: "ventilation.mechanical == True", check: "count(gas.recheck) >= 1", verify: document, severity: blocking}
+  - {clause: "5.11.2", subject: 作业单位, modality: MUST, phase: 作业前, element: 通风,
+     summary: 再次检测仍不合格的，继续机械通风，分析原因并采取针对性防控措施,
+     applies_when: "exists(gas.recheck) and filled(gas.recheck) and any_of(gas.recheck, 'O2 < 19.5 or O2 > 23.5 or LEL > 10 or H2S > limit(\"gas_alarm_ppm\", \"硫化氢\") or CO > limit(\"gas_alarm_ppm\", \"一氧化碳\")')",
+     check: "ventilation.cause_analyzed == True", verify: document, severity: blocking}
+  - {clause: "5.12.1", subject: 作业人, modality: MUST, phase: 作业前, element: 个体防护,
+     summary: 检测合格且浓度保持稳定的，作业人应携带逃生呼吸器,
+     applies_when: "not (job.gas_risk_during == True)",
+     check: "contains(ppe.items, '逃生呼吸器')", claim: entry.confirm.ppe, verify: both, severity: blocking}
+  - {clause: "5.12.2", subject: 作业人, modality: MUST, phase: 作业前, element: 个体防护,
+     summary: 作业中可能缺氧或有毒有害气体浓度可能突然升高的，穿戴全身式安全带、系安全绳，并佩戴长管呼吸器或正压式呼吸器,
+     applies_when: "job.gas_risk_during == True",
+     check: "contains(ppe.items, '全身式安全带') and contains(ppe.items, '安全绳') and (contains(ppe.items, '长管呼吸器') or contains(ppe.items, '正压式空气呼吸器') or contains(ppe.items, '正压式氧气呼吸器'))", claim: entry.confirm.ppe, verify: both, severity: blocking}
+  - {clause: "5.12.3", subject: 作业人, modality: MUST, phase: 作业前, element: 个体防护,
+     summary: 作业人应佩戴安全帽,
+     check: "contains(ppe.items, '安全帽')", claim: entry.confirm.ppe, verify: both, severity: major}
+  - {clause: "5.12.4", subject: 作业人, modality: MUST, phase: 作业前, element: 个体防护,
+     summary: 根据作业环境按 GB 39800.1 穿戴其他个体防护装备,
+     check: null, verify: onsite, severity: major}
+
+  # ───────────── 6 作业中 ─────────────
+  - {clause: "6.1", subject: 作业负责人, modality: MUST, phase: 作业中, element: 进入确认,
+     summary: 作业负责人确认环境、防护、救援措施及设备工具符合要求并签字同意后，作业人方可进入,
+     check: "entry.supervisor.agree == True and entry.supervisor.signed == True", verify: document, severity: blocking}
+  - {clause: "6.1", id_suffix: before-entry, subject: 作业负责人, modality: MUST, phase: 作业中, element: 进入确认, kind: consistency,
+     summary: 进入确认的签字时间不应晚于实际作业开始时间,
+     check: "minutes_between(entry.supervisor.time, entry.actual_start) >= 0", verify: document, severity: blocking}
+  - {clause: "6.1", id_suffix: same-no, subject: 作业负责人, modality: MUST, phase: 作业中, element: 进入确认, kind: consistency,
+     summary: 进入确认表与审批表应是同一次作业（编号一致）,
+     check: "same(entry.no, permit.no)", verify: document, severity: major}
+  - {clause: "6.2.1", subject: 作业人, modality: MUST, phase: 作业中, element: 作业安全,
+     summary: 正确使用安全防护设备设施，关注检测数据，与监护人保持有效沟通,
+     check: null, verify: onsite, severity: major}
+  - {clause: "6.2.2", subject: 作业人, modality: MUST, phase: 作业中, element: 作业安全,
+     summary: 进入存在粉尘爆炸危险的有限空间作业应符合 GB 15577,
+     applies_when: "job.dust_explosive == True", check: null, verify: onsite, severity: blocking}
+  - {clause: "6.2.3", subject: 作业单位, modality: MUST, phase: 作业中, element: 气体检测,
+     summary: 对作业人活动区域实时气体监测，每 15 min 记录 1 个瞬时值,
+     applies_when: "job.completed == True",
+     check: "count(gas.during) * 15 >= minutes_between(entry.actual_start, completion.actual_end) - 15", verify: document, severity: major}
+  - {clause: "6.2.4", subject: 作业单位, modality: MUST, phase: 作业中, element: 通风,
+     summary: 有限空间作业过程中应持续通风,
+     check: "ventilation.continuous == True and (ventilation.natural == True or ventilation.mechanical == True)", verify: both, severity: blocking}
+  - {clause: "6.2.4", id_suffix: mechanical, subject: 作业单位, modality: MUST, phase: 作业中, element: 通风,
+     summary: 初始检测不合格、作业中可能缺氧或浓度突升、实施清淤涂装防水防腐焊接等作业的，应持续进行机械通风,
+     applies_when: "job.gas_risk_during == True or any_of(gas.initial, 'O2 < 19.5 or O2 > 23.5 or LEL > 10 or H2S > limit(\"gas_alarm_ppm\", \"硫化氢\") or CO > limit(\"gas_alarm_ppm\", \"一氧化碳\")')",
+     check: "ventilation.continuous == True and ventilation.mechanical == True and ventilation.continuous_mechanical == True", verify: both, severity: blocking}
+  - {clause: "6.2.5", subject: 作业人, modality: MUST, phase: 作业中, element: 作业安全,
+     summary: 身体不适、检测仪报警、防护设施失效、收到撤离命令等情况下立即中断作业撤离（作业中检测超限的应有撤离记录）,
+     applies_when: "any_of(gas.during, 'O2 < 19.5 or O2 > 23.5 or LEL > 10 or H2S > limit(\"gas_alarm_ppm\", \"硫化氢\") or CO > limit(\"gas_alarm_ppm\", \"一氧化碳\")')",
+     check: "evacuation.recorded == True", verify: document, severity: blocking}
+  - {clause: "6.2.6", subject: 作业单位, modality: MUST, phase: 作业中, element: 警示标志,
+     summary: 中断作业期间在出入口设置警示标志并采取防止误入的临时封闭措施,
+     applies_when: "job.interrupted == True", check: null, verify: onsite, severity: major}
+  - {clause: "6.2.7", subject: 作业单位, modality: MUST, phase: 作业中, element: 气体检测,
+     summary: 作业中断后再次进入前，重新通风并按 5.8、5.9 重新进行气体检测和作业环境判定合格后方可进入,
+     applies_when: "job.interrupted == True", check: "reentry_ok(gas.reentry, job.interruptions)", verify: document, severity: blocking}
+  - {clause: "6.2.8", subject: 作业单位, modality: MUST_NOT, phase: 作业中, element: 应急救援,
+     summary: 发生事故立即启动应急预案或现场处置方案；救援人员做好危害控制和自身防护，不应盲目施救,
+     check: null, verify: onsite, severity: blocking}
+  - {clause: "6.3.1", subject: 监护人, modality: MUST, phase: 作业中, element: 安全监护,
+     summary: 监护人在有限空间外全程持续监护，不应离开现场或进入空间参与作业（监护人不得同时是作业人）,
+     check: "filled(permit.attendant) and disjoint(permit.operators, permit.attendant)", verify: both, severity: blocking}
+  - {clause: "6.3.2", subject: 监护人, modality: MUST, phase: 作业中, element: 安全监护,
+     summary: 密切关注作业过程和气体检测数据，与作业人有效沟通,
+     check: null, verify: onsite, severity: major}
+  - {clause: "6.3.3", subject: 监护人, modality: MUST, phase: 作业中, element: 安全监护,
+     summary: 发现异常立即发出撤离警报并协助撤离,
+     check: null, verify: onsite, severity: major}
+  - {clause: "6.3.4", subject: 监护人, modality: MUST, phase: 作业中, element: 安全监护,
+     summary: 防止未经许可的人员进入作业区域,
+     check: null, verify: onsite, severity: major}
+
+  # ───────────── 7 作业后 ─────────────
+  - {clause: "7.1.1.a", subject: 作业负责人, modality: MUST, phase: 作业后, element: 完工验收,
+     summary: 确认作业人已全部安全出离有限空间,
+     applies_when: "job.completed == True", check: "completion.check.all_out == True", verify: document, severity: major}
+  - {clause: "7.1.1.b", subject: 作业负责人, modality: MUST, phase: 作业后, element: 完工验收,
+     summary: 确认作业设备和工具已全部带离,
+     applies_when: "job.completed == True", check: "completion.check.tools_out == True", verify: document, severity: major}
+  - {clause: "7.1.1.c", subject: 作业负责人, modality: MUST, phase: 作业后, element: 完工验收,
+     summary: 确认有限空间出入口已关闭,
+     applies_when: "job.completed == True", check: "completion.check.closed == True", verify: document, severity: major}
+  - {clause: "7.1.1.d", subject: 作业负责人, modality: MUST, phase: 作业后, element: 完工验收,
+     summary: 作业前采取隔离措施的，确认已解除隔离,
+     applies_when: "job.completed == True and job.needs_isolation == True", check: "completion.check.isolation_removed == True", verify: document, severity: major}
+  - {clause: "7.1.2", subject: 作业负责人, modality: MUST, phase: 作业后, element: 完工验收,
+     summary: 完工验收记录经作业负责人签字确认并归档（与审批表编号一致）,
+     applies_when: "job.completed == True",
+     check: "completion.supervisor.passed == True and completion.supervisor.signed == True and same(completion.no, permit.no)", verify: document, severity: major}
+  - {clause: "7.2", subject: 作业单位, modality: MUST, phase: 作业后, element: 完工验收,
+     summary: 清理现场，解除作业区域封闭措施后撤离,
+     applies_when: "job.completed == True", check: null, verify: onsite, severity: minor}
+
+  # ───────────── 跨材料一致性（依据：各表单应是同一次作业、同一空间的记录；8.2、8.3 的证实方法）─────────────
+  - {clause: "8.2", id_suffix: same-space, subject: 作业单位, modality: MUST, phase: 作业前, element: 气体检测, kind: consistency,
+     summary: 气体检测记录应是本次作业所在有限空间的记录（空间名称与审批表一致）,
+     applies_when: "exists(gas.space_name)", check: "same(gas.space_name, permit.space_name)", verify: document, severity: blocking}
+  - {clause: "8.2", id_suffix: same-day, subject: 作业单位, modality: MUST, phase: 作业前, element: 气体检测, kind: consistency,
+     summary: 进入前的气体检测应是当次作业的检测（本系统设定的一致性规则：检测与进入相隔超过一天的，视为不是当次检测，需人工确认；标准未规定具体间隔）,
+     check: "all_of(gas.pre_entry, 'minutes_between(time, entry.actual_start) <= 1440')", verify: document, severity: major}

@@ -1,0 +1,171 @@
+# 慎入 · 有限空间作业领域本体（Schema）
+# 这份文件是本体的唯一定义：类、关系、属性，以及几组受控词表。
+# 代码（装载、抽取、检索、查看页）和文档（领域图谱/本体设计文档）都从这里读，不各写一份。
+# 行业标准映射：每个类和词表项的 std 字段写明它在哪份规范的哪一条有定义或依据。
+
+version: 1
+
+# ───────────────────────── 类 ─────────────────────────
+classes:
+  # 规范层：规定“应该怎样”
+  Document:      {layer: 规范, desc: 一份规范性文件的一个版本（法律、规章、国家标准、地方标准、官方目录）,
+                  props: [kind, doc_no, short, family, aliases, scope_industries, scope_excluded, derive]}
+  Clause:        {layer: 规范, desc: 文件里的一个条、款、项或列项；编号即原文锚点, props: ["no", kind, title, text, amended_by, previous]}
+  Obligation:    {layer: 规范, desc: 从条款整理出的一项可核查的要求,
+                  props: [doc, clause, subject, modality, phase, element, summary, applies_when, check, claim, verify, severity, kind, penalty, record, unmapped_record_fields]}
+  Threshold:     {layer: 规范, desc: 条款或附录表格里的一个数值界限, props: [doc, table, key, value]}
+  Term:          {planned: true, layer: 规范, desc: 规范里定义的术语, props: [definition]}
+  # 领域概念层：受控词表里的概念
+  ControlElement: {layer: 概念, desc: 管理环节——把义务、事故原因、违法情形对齐到同一套环节上, props: [keywords, std]}
+  Role:          {layer: 概念, desc: 责任主体（单位或人员角色）, props: [aliases, std]}
+  SpaceType:     {layer: 概念, desc: 有限空间类型, props: [aliases, typical_hazards]}
+  Hazard:        {planned: true, layer: 概念, desc: 危险因素, props: []}
+  Gas:           {planned: true, layer: 概念, desc: 气体, props: [alarm_ppm, alarm_mgm3]}
+  Activity:      {planned: true, layer: 概念, desc: 作业活动, props: [gas_risk_during]}
+  RecordType:    {layer: 概念, desc: 能用来证明义务已履行的记录或表单, props: [form, fact_section, fact_paths]}
+  Industry:      {planned: true, layer: 概念, desc: 行业, props: [gongmao]}
+  # 案例层：现实里“发生了什么”
+  Incident:      {layer: 案例, desc: 一起有限空间事故（来自政府公布的调查报告或通报）,
+                  props: [date, region, industry, space_type, activity, hazard, deaths, injured, severity, blind_rescue, summary, gas, is_gongmao, report_kind, space_raw]}
+  Finding:       {layer: 案例, desc: 调查报告认定的一项原因或问题, props: [text, cause_kind, evidence]}
+  PenaltyCase:   {layer: 案例, desc: 一起行政处罚（来自处罚决定书或官方执法案例）, props: [date, region, industry, facts, penalty, amount_yuan, date_source, unresolved]}
+  ViolationPattern: {planned: true, layer: 案例, desc: 一类违法情形——同一环节、同一条款下反复出现的事实模式, props: [summary, exemplars, support]}
+  Lesson:        {planned: true, layer: 案例, desc: 由事故归纳的、带适用条件的教训（供企业自查，不等于法定义务）, props: [text, applies_when]}
+
+# ───────────────────────── 关系 ─────────────────────────
+relations:
+  part_of:        {from: Clause, to: [Clause, Document], desc: 条款属于上级条款或文件}
+  supersedes:     {from: [Document, Clause], to: [Document, Clause], desc: 新文件或条款修订替代旧版本，施行日期可查新版本节点}
+  corresponds_to: {from: Clause, to: Clause, desc: 不同文件里规定同一事项的条款；运行时计算，确认后才落库, props: [score, basis]}
+  stated_in:      {from: Obligation, to: Clause, desc: 义务出自哪个条款}
+  about:          {from: [Obligation, Finding, ViolationPattern, Lesson], to: ControlElement, desc: 属于哪个管理环节}
+  binds:          {from: Obligation, to: Role, desc: 约束哪个主体}
+  has_threshold:  {from: Obligation, to: Threshold, desc: 表达式引用的阈值, props: [basis]}
+  requires_record: {from: Obligation, to: RecordType, desc: 核查或勾选声明引用的记录类型, props: [basis]}
+  penalized_by:   {from: Obligation, to: Clause, desc: 违反后适用的罚则条款, props: [support]}
+  defines:        {planned: true, from: Clause, to: Term, desc: 条款定义了术语}
+  has_finding:    {from: Incident, to: Finding, desc: 事故的调查认定}
+  violates:       {from: [Incident, Finding, PenaltyCase, ViolationPattern], to: [Clause, Obligation], desc: 认定违反了哪条规定, props: [quote, exact, in_force, context]}
+  cites_basis:    {from: PenaltyCase, to: Clause, desc: 处罚依据的条款, props: [quote, exact, in_force]}
+  occurred_in:    {from: Incident, to: SpaceType, desc: 发生在哪类空间}
+  involved:       {planned: true, from: Incident, to: [Hazard, Gas, Activity], desc: 涉及的危险因素、气体、作业活动}
+  instance_of:    {planned: true, from: [PenaltyCase, Finding], to: ViolationPattern, desc: 属于哪类违法情形}
+  derived_from:   {planned: true, from: Lesson, to: Incident, desc: 教训来自哪起事故}
+  reinforces:     {planned: true, from: Lesson, to: Obligation, desc: 教训对应哪项义务}
+
+# ───────────────────────── 每个节点和关系都带的属性 ─────────────────────────
+common:
+  valid_from / valid_to: 现实有效期（来自文件施行与废止日期；valid_to 当日起不再有效）
+  status: candidate 待确认 / confirmed 已确认 / rejected 已驳回
+  origin: rule 规则解析 / extracted 文书抽取 / llm 模型抽取 / human 人工 / 组合如 rule+llm
+  confidence: 0–1，规则与模型是否一致、模型自洽程度
+  added_in / removed_in: 加入、移除它的图谱版本
+  provenance: 可选，登记在出处表中的原文锚点与引文
+
+# ───────────────────────── 受控词表 ─────────────────────────
+# keywords 用于规则抽取和检索；std 是行业标准映射（GB = GB 46768—2025，13 = 应急管理部令第 13 号）。
+control_elements:
+  - {name: 辨识台账,     keywords: [辨识, 台账],                         std: {GB: ["4.1"], "13": ["A6"]}}
+  - {name: 警示标志,     keywords: [警示标志, 告知牌, 封闭作业区域],        std: {GB: ["4.2", "5.4", "6.2.6"], "13": ["A11"]}}
+  - {name: 管理制度,     keywords: [管理制度, 职责, 第一责任人],            std: {GB: ["4.3"], "13": ["A4"]}}
+  - {name: 安全培训,     keywords: [培训, 考核合格],                       std: {GB: ["4.4"], "13": ["A9"]}}
+  - {name: 设备设施,     keywords: [设备设施, 检测报警仪, 检定, 校准, 防爆, 照明, 气瓶, 配备], std: {GB: ["4.5", "5.5"], "13": ["A13"]}}
+  - {name: 应急预案演练, keywords: [应急预案, 现场处置方案, 演练],           std: {GB: ["4.6"], "13": ["A10"]}}
+  - {name: 发包管理,     keywords: [发包, 承包, 协议, 合同],                std: {GB: ["4.7", "5.1.2"], "13": ["A8"]}}
+  - {name: 风险评估,     keywords: [风险评估, 危险因素, 评估],              std: {GB: ["5.1"]}}
+  - {name: 作业审批,     keywords: [审批, 批准, 审批表],                    std: {GB: ["5.2"], "13": ["A7"]}}
+  - {name: 安全交底,     keywords: [交底],                                 std: {GB: ["5.3"], "13": ["A14.P2"]}}
+  - {name: 隔离清除置换, keywords: [隔离, 隔断, 封堵, 上锁, 挂牌, 清空, 清洗, 置换, 物理隔离], std: {GB: ["5.6"], "13": ["A12"]}}
+  - {name: 通风,         keywords: [通风, 送风, 排风, 风管, 纯氧],           std: {GB: ["5.7", "5.10", "6.2.4"], "13": ["A14.P1", "A15.P3"]}}
+  - {name: 气体检测,     keywords: [检测, 监测, 检测点, 检测记录],           std: {GB: ["5.8", "5.11", "6.2.3", "6.2.7"], "13": ["A15.P3"]}}
+  - {name: 环境判定,     keywords: [氧含量, 爆炸下限, 容许浓度, 判定, 先通风, 后作业], std: {GB: ["5.9"], "13": ["A14.P1"]}}
+  - {name: 个体防护,     keywords: [呼吸器, 安全带, 安全绳, 安全帽, 防护装备, 防护用品], std: {GB: ["5.12"], "13": ["A13"]}}
+  - {name: 进入确认,     keywords: [进入确认, 签字同意, 逐项进行检查],        std: {GB: ["6.1"], "13": ["A14.P2"]}}
+  - {name: 作业安全,     keywords: [中断作业, 撤离, 沟通],                   std: {GB: ["6.2.1", "6.2.2", "6.2.5"]}}
+  - {name: 安全监护,     keywords: [监护],                                 std: {GB: ["6.3"], "13": ["A5", "A15.P1"]}}
+  - {name: 应急救援,     keywords: [救援, 施救, 应急处置],                   std: {GB: ["6.2.8"], "13": ["A15.P2"]}}
+  - {name: 完工验收,     keywords: [验收, 完工, 撤离现场],                   std: {GB: ["7"]}}
+
+# 事故调查报告里“哪项管理没做到”的说法 → 管理环节（正则，按句匹配）。
+# 与上面的 keywords 分开：keywords 面向规范条文的用语，这里面向调查报告的用语。
+# 只在含有“没做到”语气的句子里匹配（failure）；mask 里的片段先遮掉再匹配，避免“隔离式呼吸器”算成隔离、“应急救援预案”算成救援。
+finding_cues:
+  failure: '未|没有|无(?!关)|不(到位|力|足|严|全|当|符合|具备|落实|健全|完善|清|明|良)|缺|违|擅自|盲目|冒险|流于形式|形同虚设|混乱|薄弱|淡薄|失(效|灵|职|察|管|控)|疏于|漏电|错误'
+  mask: ['隔离式', '应急救援(预案|演练|器材|装备|设备|物资|知识|技能|能力)', '(应急|救援)(装备|器材|设备|物资)', '竣工验收', '验收合格', '检测(报警)?(仪器|仪|设备|报警器)']
+  elements:
+    辨识台账:     ['(辨识|识别|排查|确定|列入|纳入).{0,12}有限空间(?!作业)', '有限空间.{0,12}(辨识|识别|台账|排查)', '台账']
+    警示标志:     ['警示(标志|标识|牌|标牌)', '告知牌', '安全标(志|识)', '安全警示']
+    管理制度:     ['(制度|规程|责任制).{0,14}(不健全|不完善|缺失|未落实|不落实|未有效落实|形同虚设|流于形式|未建立|未制定)', '(未|没有|不)(组织)?(建立|健全|制定|制订|修订|完善|落实|执行|严格执行).{0,28}(制度|规程|责任制|考核机制)', '安全管理(混乱|缺失|不到位|流于形式)']
+    安全培训:     ['培训', '安全(生产)?教育', '三级教育', '未经.{0,10}教育']
+    设备设施:     ['(未|没有|无|不)(按规定)?(为|给|对|向)?.{0,14}(配备|配置|提供|购置).{0,36}(仪|设备|器材|装备|设施|风机|绳|三脚架)', '检定', '校准', '防爆', '漏电', '(设备|设施|装置).{0,8}(缺陷|故障|失灵|失效|不符合|带病)', '(检修|维护|保养).{0,6}(不到位|缺失)|未.{0,16}(定期)?(检修|维护|保养)']
+    应急预案演练: ['应急(救援)?预案', '现场处置方案', '演练']
+    发包管理:     ['发包', '承包', '外包', '分包', '承揽', '(安全(生产)?)?管理协议', '统一协调', '(无|不具备|未取得|没有).{0,10}资质', '资质.{0,6}(审查|审核)', '劳务派遣']
+    风险评估:     ['风险.{0,4}(辨识|评估|分析|识别|研判|管控)', '(危险|危害)(有害)?因素.{0,8}(辨识|分析|识别|认识|评估)', '(辨识|识别|分析|评估).{0,10}(风险|危险|危害)', '未(充分)?(考虑|认识|预见|意识)到?.{0,24}(风险|危险|危害|缺氧|中毒)', '(作业|施工|专项)方案.{0,12}(缺陷|针对性不强|未制定|未编制)', '未(制定|编制|制订).{0,16}(作业|施工|专项).{0,6}方案']
+    作业审批:     ['审批', '作业票', '作业证', '作业许可', '许可证', '未经(批准|许可|审批)']
+    安全交底:     ['交底', '告知.{0,24}(危险|风险|危害|因素|措施)', '(危险|风险|危害)(有害)?(因素)?.{0,14}告知', '安全告知', '未(如实)?(向|对).{0,20}告知']
+    隔离清除置换: ['隔离', '隔断', '封堵', '盲板', '上锁', '挂牌', '清空', '置换', '吹扫', '切断', '断电']
+    通风:         ['通风', '送风', '排风', '换气', '鼓风']
+    气体检测:     ['检测', '监测', '测定', '测氧', '测爆']
+    环境判定:     ['先通风', '(后|再)作业', '氧含量', '爆炸下限', '容许浓度', '未.{0,16}(检测|测定|通风).{0,60}(进入|下井|下池|下到|下入|作业)', '(检测|通风).{0,6}(不合格|合格)']
+    个体防护:     ['呼吸器', '安全带', '安全绳', '安全帽', '防毒面具', '防护(装备|用品|用具|器具|器材|设备|措施|装置)', '劳动保护用品', '劳保用品', '(佩戴|穿戴|配戴|佩带)']
+    进入确认:     ['进入确认', '签字(同意|确认)', '逐项.{0,4}(检查|确认)', '(安全)?(条件|措施).{0,10}(确认|核查|核实)', '作业前.{0,12}(确认|检查)']
+    作业安全:     ['中断作业', '联络信号', '保持.{0,4}(联络|沟通|通讯|联系)', '作业(过程|期间)中?.{0,12}(监测|检测|通风)', '(持续|连续|全程).{0,4}(通风|检测|监测)']
+    安全监护:     ['监护']
+    应急救援:     ['盲目.{0,6}(施救|救援|救人|抢救|下井|进入|下池|下去)', '(施救|救援|抢救|救人).{0,14}(不当|不力|错误|盲目|未佩戴|无防护|未采取)', '(未|没有|无).{0,24}(防护|措施).{0,16}(施救|救援|救人|抢救)', '冒险.{0,6}(施救|救援|救人)', '应急处置.{0,8}(不当|不力|错误|不到位)', '(事故|伤亡|损失|后果).{0,6}扩大']
+    完工验收:     ['(作业|施工)(结束|完成|完毕)后', '完工后', '清点(人员|工具|设备)', '撤离现场']
+
+roles:   # std：GB 46768 第 3 章术语
+  - {name: 作业单位,   std: "GB 3.4"}
+  - {name: 发包单位,   std: "GB 3.5"}
+  - {name: 作业负责人, std: "GB 3.6"}
+  - {name: 监护人,     std: "GB 3.7", aliases: [监护人员]}
+  - {name: 作业人,     std: "GB 3.8", aliases: [作业人员]}
+  - {name: 作业审批人, std: "GB 3.9"}
+  - {name: 检测人员}
+  - {name: 应急救援人员}
+  - {name: 工贸企业,   std: "13 A2"}
+  - {name: 工贸企业主要负责人, std: "13 A4"}
+  - {name: 存在有限空间的单位, std: "GB 4.1.1"}
+
+# fact_paths 指定可唯一识别该记录的字段前缀；共用段落的其他字段不据此推断。
+record_types:   # form：GB 46768 的附录；fact_section：作业事实里的哪一段（见 job_facts.schema.yaml）
+  - {name: 有限空间管理台账,   form: 附录A, fact_section: ledger}
+  - {name: 安全风险告知牌,     form: 附录B, fact_section: site, fact_paths: []}
+  - {name: 有限空间作业审批表, form: 附录D, fact_section: permit, fact_paths: [permit, people.operation]}
+  - {name: 气体检测记录表,     form: 附录E, fact_section: gas}
+  - {name: 进入确认表,         form: 附录F, fact_section: entry}
+  - {name: 完工验收表,         form: 附录G, fact_section: completion}
+  - {name: 安全交底记录,       fact_section: briefing}
+  - {name: 风险评估记录,       fact_section: risk}
+  - {name: 安全培训记录,       fact_section: training}
+  - {name: 设备设施管理台账,   fact_section: equipment, fact_paths: [equipment.ledger_exists, equipment.keeper]}
+  - {name: 检定校准和检验报告, fact_section: equipment, fact_paths: [equipment.detector.calibrated_on, equipment.cylinder.valid_until]}
+  - {name: 应急预案,           fact_section: emergency, fact_paths: [emergency.plan]}
+  - {name: 演练记录和评估报告, fact_section: emergency, fact_paths: [emergency.drills]}
+  - {name: 安全管理制度,       fact_section: rules}
+  - {name: 发包安全生产管理协议, fact_section: contract, fact_paths: [contract.agreement]}
+  - {name: 发包审核与检查记录, fact_section: contract, fact_paths: [contract.site_inspection, contract.review_record]}
+  - {name: 现场勘察或照片,     fact_section: site, fact_paths: [site.warning_sign, site.board, site.enclosed, site.physical_barrier, isolation, cleaning, ventilation, ppe, evacuation]}
+
+space_types:   # 参考《工贸企业有限空间重点监管目录》（应急厅〔2023〕37 号）与指导手册的分类；weak：只算弱证据的说法（如“管道”也常指检修对象）
+  - {name: 污水池, aliases: [污水处理池, 调节池, 集水池, 沉淀池, 厌氧池], typical_hazards: [硫化氢中毒, 缺氧窒息, 沼气燃爆]}
+  - {name: 化粪池, typical_hazards: [硫化氢中毒, 缺氧窒息, 沼气燃爆]}
+  - {name: 发酵腌渍池, aliases: [发酵池, 腌渍池, 酸菜池, 咸菜池, 酱腌池, 纸浆池], typical_hazards: [硫化氢中毒, 二氧化碳窒息, 缺氧窒息]}
+  - {name: 储罐容器, aliases: [储罐, 罐体, 反应釜, 料仓, 筒仓, 槽车, 罐车, 槽罐], weak: [罐内, 罐], typical_hazards: [缺氧窒息, 中毒, 燃爆]}
+  - {name: 窨井管道, aliases: [窨井, 检查井, 污水井, 集水井, 阀门井, 管廊, 涵洞, 地下管沟], weak: [管道, 井下, 井内], typical_hazards: [硫化氢中毒, 缺氧窒息]}
+  - {name: 炉窑烟道, aliases: [煤气柜, 煤气管道, 炉窑, 烟道, 除尘器], typical_hazards: [一氧化碳中毒, 缺氧窒息, 燃爆]}
+  - {name: 地窖冷库, aliases: [地窖, 菜窖, 冷库, 冷藏箱], typical_hazards: [二氧化碳窒息, 缺氧窒息]}
+  - {name: 船舱舱室, aliases: [船舱, 舱室, 压载舱], typical_hazards: [缺氧窒息, 中毒, 燃爆]}
+
+hazards: [硫化氢中毒, 一氧化碳中毒, 二氧化碳窒息, 缺氧窒息, 沼气燃爆, 可燃气体燃爆, 粉尘爆炸, 其他中毒, 淹溺, 掩埋, 高处坠落, 触电]
+
+activities:   # gas_risk_during：按 GB 46768 6.2.4 d)，这些作业可能造成缺氧或产生可燃、有毒有害气体
+  - {name: 清淤, aliases: [清理淤泥, 清掏, 疏通], gas_risk_during: true}
+  - {name: 涂装, aliases: [喷漆, 刷漆], gas_risk_during: true}
+  - {name: 防水, gas_risk_during: true}
+  - {name: 防腐, gas_risk_during: true}
+  - {name: 焊接, aliases: [动火, 切割], gas_risk_during: true}
+  - {name: 设备检修, aliases: [检修, 维修, 维护]}
+  - {name: 巡检, aliases: [检查, 取样]}
+  - {name: 清洗, aliases: [清理, 清罐, 清仓]}
+  - {name: 出料, aliases: [出货, 捞取, 倒料]}

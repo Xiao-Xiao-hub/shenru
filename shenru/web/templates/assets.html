@@ -1,0 +1,31 @@
+{% extends 'base.html' %}
+{% from 'macros.html' import tag %}
+
+{% block content %}
+<h1>资料目录</h1>
+<p class="lead">图谱里的每个节点、每个结论都引用这里登记的原文。点开一份资料，可以看到它被切分出的每一处原文位置。</p>
+
+{% for group in assets|groupby('kind') %}
+<h2>{{ group.grouper }} <small class="muted">{{ group.list|length }} 份</small></h2>
+<div class="table-wrap">
+  <table>
+    <thead>
+      <tr><th>名称</th><th>文号</th><th>生效日期</th><th>失效日期</th><th>状态</th></tr>
+    </thead>
+    <tbody>
+      {% for a in group.list %}
+      <tr>
+        <td><a href="{{ url('asset', a.asset_id) }}">{{ a.title }}</a></td>
+        <td>{{ a.doc_no or '—' }}</td>
+        <td>{{ a.effective_from or '—' }}</td>
+        <td>{{ a.effective_to or '—' }}</td>
+        <td>{% if a.status %}{{ tag(a.status) }}{% else %}—{% endif %}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}
+<p class="empty">还没有登记资料。请先构建知识库或登记作业材料。</p>
+{% endfor %}
+{% endblock %}

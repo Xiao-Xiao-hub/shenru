@@ -1,0 +1,19 @@
+*.mp4
+*.wav
+__pycache__/
+.venv/
+*.pyc
+.DS_Store
+secrets/
+data/*.db
+.e6-cache/
+.pytest-tmp/
+eval/results/checkpoints/
+dist/
+
+# 第三轮可重建本地索引（汇总和评测证据仍入库）
+eval/results/iter3/*.sqlite*
+
+# 本机运行产生的目录（运行记录、模型缓存）
+run/
+models/

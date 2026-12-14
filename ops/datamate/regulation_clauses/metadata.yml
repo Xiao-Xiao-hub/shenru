@@ -1,0 +1,22 @@
+name: 法规条款与有效期切分
+description: 按已登记的文件标识划分条款和列项，保留原文、父条款、来源和文件有效期。
+language: python
+vendor: custom
+raw_id: RegulationClauseMapper
+version: 1.0.0
+modal: text
+inputs: text
+outputs: text
+types: [cleaning]
+runtime:
+  memory: 67108864
+  cpu: 1
+  gpu: 0
+  npu: 0
+settings:
+  documentId:
+    name: 登记文件标识
+    description: 可留空，按输入文件名识别；同名多版本须指定版本标识。
+    type: input
+    defaultVal: ''
+    required: false

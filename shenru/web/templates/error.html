@@ -1,0 +1,12 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<section class="error-page">
+  <h1>{{ '没有找到' if code == 404 else '请求未完成' }}</h1>
+  <p>{{ message }}</p>
+  <div class="actions">
+    <button type="button" id="go-back">返回上一页</button>
+    <a class="button secondary" href="{{ jobs_url }}">回到作业核查</a>
+  </div>
+</section>
+{% endblock %}

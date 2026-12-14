@@ -1,0 +1,18 @@
+{
+  "train.factory.jsonl": {
+    "字节": 44854871,
+    "sha256": "1e875741d945c9821157b6518b9749aa4c75c733622c705f7797809391a5a1fd"
+  },
+  "train.swift.jsonl": {
+    "字节": 45059331,
+    "sha256": "c914c36630ed484375198da57c449d9bdf9875894f9e5e6b1a896eeebff64e05"
+  },
+  "val.factory.jsonl": {
+    "字节": 2640087,
+    "sha256": "2b3e0f9db6672885a0a257517888bf4f6d94a7cc113c1aefcf49f34e8b95233f"
+  },
+  "val.swift.jsonl": {
+    "字节": 2650595,
+    "sha256": "78e04c6c1d85b82a0ff39243037e46b04449305b726df1124cc118a6cf8c21bd"
+  }
+}

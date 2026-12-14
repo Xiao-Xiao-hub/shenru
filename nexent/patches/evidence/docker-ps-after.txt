@@ -1,0 +1,15 @@
+nexent-runtime-sandbox	Up 2 hours
+nexent-config	Up 2 hours
+nexent-runtime	Up 2 hours
+nexent-northbound	Up 2 hours
+nexent-mcp	Up 2 hours
+nexent-data-process	Up 2 hours
+nexent-web	Up 2 hours
+supabase-auth-mini	Up 2 hours (healthy)
+supabase-kong-mini	Up 2 hours (healthy)
+supabase-db-mini	Up 2 hours (healthy)
+nexent-minio	Up 2 hours
+nexent-redis	Up 2 hours (healthy)
+nexent-postgresql	Up 2 hours
+nexent-elasticsearch	Up 2 hours (healthy)
+ai_research-pentagi-terminal-1	Up 2 hours

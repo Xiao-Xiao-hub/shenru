@@ -1,0 +1,119 @@
+{% extends 'base.html' %}
+{% from 'macros.html' import tag %}
+
+{% block content %}
+{% if standalone %}
+<link rel="stylesheet" href="/static/chat.css">
+<section class="job-upload" aria-labelledby="upload-title">
+  <h1 id="upload-title">作业核查</h1>
+  <p class="lead">一次选择同一项作业的审批表、检测记录等材料。核查后可查看结论、缺项和对应条款。</p>
+  <form method="post" action="/check" enctype="multipart/form-data">
+    <div class="form-row">
+      <label>作业名称（选填）
+        <input type="text" name="title" placeholder="例如：污水池清淤">
+      </label>
+      <label>作业材料（可多选）
+        <input type="file" name="files" accept=".docx,.xlsx,.jpg,.jpeg,.png,.pdf" multiple required aria-describedby="file-hint">
+      </label>
+      <button type="submit">开始核查</button>
+    </div>
+    <p id="file-hint" class="muted">支持 DOCX、XLSX、JPG、JPEG、PNG 和 PDF。材料将保存在本机。</p>
+    <p class="upload-status" role="status">正在读取材料并核查，请勿重复提交或关闭页面。</p>
+  </form>
+</section>
+{% endif %}
+<section class="intro">
+  {% if standalone %}<h2>有限空间作业合规核查</h2>{% else %}<h1>有限空间作业合规核查</h1>{% endif %}
+  <p class="lead">慎入把有限空间作业的法规、标准、事故调查报告和处罚文书整理成一张带版本的知识图谱，用它核查作业材料、认定违法情形。每个结论都能一步步追到条款原文和材料位置。</p>
+
+  <div class="entries">
+    <div>
+      <h2>作业核查</h2>
+      <p>拿一次作业的审批表、检测记录等材料，逐条对照当天有效的要求，给出可作业、需补证、不得作业或无法判断。</p>
+      <a class="go" href="#jobs">已登记 {{ jobs|length }} 项作业，见下表</a>
+    </div>
+    <div>
+      <h2>违法认定</h2>
+      <p>拿一段检查发现或事故经过，找出当时有效的条款、对应的罚则和相似的处罚案例。</p>
+      <a class="go" href="/violation">填写事实，生成认定建议</a>
+    </div>
+    <div>
+      <h2>知识更新</h2>
+      <p>新法规或人工纠错先成为待确认变更，确认前可以预览哪些已有结论会受影响。</p>
+      <a class="go" href="/changes">{% if pending %}{{ pending|length }} 条变更等待人工确认{% else %}目前没有待确认的变更{% endif %}</a>
+    </div>
+  </div>
+</section>
+
+<h2 id="jobs">已登记的作业</h2>
+<div class="table-wrap">
+  <table class="jobs">
+    <thead>
+      <tr>
+        <th>作业</th>
+        <th>作业日期</th>
+        <th>核查结论</th>
+        <th class="n">否决项问题</th>
+        <th class="n">整改项问题</th>
+        <th class="n">需现场确认</th>
+        <th class="n">已满足</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for j in jobs %}
+      <tr>
+        <td>
+          <a class="row-title" href="{{ url('job', j['编号']) }}">{{ j['标题'] }}</a>
+          <small>作业编号 {{ j['编号'] }}</small>
+        </td>
+        <td>{{ j['日期'] or '未登记' }}</td>
+        <td>{{ tag(j['结论']) }}</td>
+        {% for g in ['否决项问题', '整改项问题', '需现场确认', '已满足'] %}
+        <td class="n{% if not j['分组'][g] %} zero{% endif %}">{{ j['分组'][g] }}</td>
+        {% endfor %}
+      </tr>
+      {% else %}
+      <tr>
+        <td colspan="7" class="muted">还没有登记作业。{% if standalone %}请在上方选择作业材料并开始核查。{% else %}请通过智能体的“登记作业”工具（job_submit）登记材料并核查；演示数据可以用 python -m shenru.web.demo 创建。{% endif %}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<h2>知识库里有什么</h2>
+{% if library %}
+<p class="section-note">
+  当前是图谱第 {{ stats['图谱版本'] }} 版，共 {{ stats['节点'].values()|sum }} 个节点、{{ stats['关系'].values()|sum }} 条关系
+  {%- if stats['状态'].get('candidate') %}；其中 {{ stats['状态']['candidate'] }} 个节点是自动抽取的候选，<a href="/review">等待人工确认</a>{% endif %}。
+</p>
+<div class="library">
+  {% for layer in library %}
+  <div>
+    <h3>{{ layer['层'] }}<small>{{ layer['说明'] }}</small></h3>
+    <ul class="counts">
+      {% for c in layer['类'] %}
+      <li>{{ c['类型']|cn }}<b>{{ c['数量'] }}</b></li>
+      {% endfor %}
+    </ul>
+  </div>
+  {% endfor %}
+</div>
+{% else %}
+<p class="empty">图谱尚未构建。</p>
+{% endif %}
+
+<h2>最近的图谱版本</h2>
+<ol class="timeline">
+  {% for v in (stats['版本记录']|reverse|list)[:5] %}
+  <li>
+    <b>第 {{ v['版本'] }} 版</b>
+    <p>{{ v['说明'] }}</p>
+    <span class="muted">{{ v['作者'] }}</span>
+  </li>
+  {% else %}
+  <li><p class="muted">暂无版本记录。</p></li>
+  {% endfor %}
+</ol>
+<p class="more"><a href="/versions">查看全部版本与差异</a></p>
+{% endblock %}

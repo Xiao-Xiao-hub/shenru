@@ -1,0 +1,118 @@
+# 示例作业材料包（人工构造，用于开发自测；不是任何企业的真实记录）
+# 场景：食品厂 1 号污水调节池清淤，自行作业（不发包），材料齐全且合规。
+job_id: DEMO-SEWAGE-OK
+kind: permit_check
+title: 1号污水调节池清淤作业
+facts:
+  job:
+    date: "2026-06-03"
+    industry: 轻工
+    space_type: 污水池
+    activity: [清淤]
+    outsourced: false
+    explosive_risk: true
+    dust_explosive: false
+    multi_space_site: false
+    needs_isolation: true
+    residue_hazard: true
+    residue: true
+    complex_gas: false
+    orientation: 竖直
+    depth_m: 4.5
+    env: [潮湿]
+    interrupted: false
+    completed: true
+    poison_risk: true
+  ledger:
+    entries:
+      - {name: 1号污水调节池, location: 污水处理站东侧, hazards: 硫化氢中毒、缺氧窒息、沼气燃爆}
+      - {name: 2号厌氧池, location: 污水处理站北侧, hazards: 硫化氢中毒、缺氧窒息}
+  rules:
+    operation: {covers: [人员职责, 安全培训, 作业审批, 设备设施管理, 操作规程]}
+  site: {warning_sign: true, board: true, enclosed: true, physical_barrier: true}
+  training:
+    topics: [法律法规和标准, 事故案例, 危险因素和防护措施, 安全管理要求, 安全操作流程, 设备设施使用, 应急处置措施]
+    archive: {sign_in: true, materials: true}
+    records:
+      - {person: 王建国, date: "2026-03-12", passed: true}
+      - {person: 李卫东, date: "2026-03-12", passed: true}
+      - {person: 赵明, date: "2026-03-12", passed: true}
+      - {person: 孙强, date: "2026-03-12", passed: true}
+      - {person: 周海, date: "2026-03-12", passed: true}
+  equipment:
+    ledger_exists: true
+    keeper: 设备科 刘芳
+    ppe_certified: true
+    pre_check: true
+    explosion_proof: true
+    lighting_voltage: 12
+    detector:
+      gb12358: true
+      pump: true
+      calibrated_on: "2026-01-20"
+      alarm: {O2_low: 19.5, O2_high: 23.5, LEL: 10, H2S: 7, CO: 25}
+    cylinder: {valid_until: "2027-08-01"}
+  emergency:
+    plan: {exists: true, kind: 现场处置方案}
+    drills:
+      - {date: "2026-04-15", kind: 现场处置方案演练, evaluated: true}
+  risk:
+    exists: true
+    hazards: [硫化氢中毒, 缺氧窒息, 沼气燃爆]
+    measures: [机械通风, 气体检测, 佩戴正压式空气呼吸器, 设专人监护]
+    gases: [硫化氢, 甲烷, 一氧化碳, 氧气]
+  permit:
+    "no": YXKJ-2026-017
+    space_name: {v: 1号污水调节池, a: "DEMO-SEWAGE-OK.permit#space_name"}
+    content: 池底清淤
+    unit: 某食品有限公司动力车间
+    contractor: {involved: false}
+    supervisor: 王建国
+    attendant: 李卫东
+    operators: [赵明, 孙强]
+    planned_start: "2026-06-03 08:30"
+    planned_end: "2026-06-03 12:00"
+    hazards: 硫化氢中毒、缺氧窒息、沼气燃爆
+    measures: {risk_assessed: true, trained: true, equipped: true, emergency_ready: true}
+    supervisor_opinion: {agree: true, signed: true, time: "2026-06-03 08:05"}
+    approver: {name: 周海, role: 主要负责人, approved: true, signed: {v: true, a: "DEMO-SEWAGE-OK.permit#approver"}, time: "2026-06-03 08:15"}
+  briefing:
+    exists: true
+    by: 王建国
+    time: "2026-06-03 08:20"
+    attendees: [李卫东, 赵明, 孙强]
+    signed_all: true
+    covers: [作业内容, 作业分工, 危险因素, 安全要求, 应急处置措施]
+  isolation: {done: true, lockout: true}
+  cleaning: {done: true}
+  ventilation: {natural: true, mechanical: true, medium: 清洁空气, continuous: true}
+  ppe:
+    items: [安全帽, 全身式安全带, 安全绳, 正压式空气呼吸器, 防护服, 防滑靴]
+  gas:
+    space_name: 1号污水调节池
+    inspector: {name: 李卫东, signed: true}
+    initial:
+      - {position: 上, time: "2026-06-03 08:32", O2: 20.6, LEL: 0, H2S: 3, CO: 2, verdict: 不合格}
+      - {position: 中, time: "2026-06-03 08:34", O2: 20.1, LEL: 1, H2S: 9, CO: 3, verdict: 不合格}
+      - {position: 下, time: "2026-06-03 08:36", O2: 19.2, LEL: 2, H2S: 15, CO: 4, verdict: 不合格}
+    recheck:
+      - {position: 上, time: "2026-06-03 09:10", O2: 20.9, LEL: 0, H2S: 0, CO: 0, verdict: 合格}
+      - {position: 中, time: "2026-06-03 09:12", O2: 20.8, LEL: 0, H2S: 1, CO: 0, verdict: 合格}
+      - {position: 下, time: "2026-06-03 09:14", O2: {v: 20.6, a: "DEMO-SEWAGE-OK.gas#recheck.3.O2"}, LEL: 0, H2S: 2, CO: 1, verdict: 合格}
+    during:
+      - {position: 作业面, time: "2026-06-03 09:35", O2: 20.7, LEL: 0, H2S: 1, CO: 0}
+      - {position: 作业面, time: "2026-06-03 09:50", O2: 20.7, LEL: 0, H2S: 2, CO: 0}
+      - {position: 作业面, time: "2026-06-03 10:05", O2: 20.6, LEL: 0, H2S: 2, CO: 1}
+      - {position: 作业面, time: "2026-06-03 10:20", O2: 20.6, LEL: 0, H2S: 1, CO: 0}
+      - {position: 作业面, time: "2026-06-03 10:35", O2: 20.7, LEL: 0, H2S: 1, CO: 0}
+      - {position: 作业面, time: "2026-06-03 10:50", O2: 20.7, LEL: 0, H2S: 1, CO: 0}
+  entry:
+    "no": YXKJ-2026-017
+    actual_start: "2026-06-03 09:20"
+    confirm: {briefed: 是, enclosed: 是, equipment: 是, isolated: 是, cleaned: 是, natural_vent: 是, gas_ok: 是, ppe: 是}
+    supervisor: {agree: true, signed: true, time: "2026-06-03 09:18"}
+  completion:
+    "no": YXKJ-2026-017
+    actual_end: "2026-06-03 11:05"
+    check: {all_out: true, tools_out: true, closed: true, isolation_removed: true}
+    supervisor: {passed: true, signed: true}

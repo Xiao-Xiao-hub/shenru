@@ -1,0 +1,55 @@
+{% extends 'base.html' %}
+{% from 'macros.html' import tag, cite %}
+
+{% block content %}
+<h1>待确认知识</h1>
+<p class="lead">自动抽取的节点和关系先作为候选，对照出处原文后由人工确认或驳回。确认和驳回都会生成一条变更记录，并以填写的确认人身份立即应用。</p>
+
+{% if candidates %}
+<form method="post">
+  <div class="review-bar">
+    <label>确认人姓名
+      <input name="reviewer" required autocomplete="name">
+    </label>
+    <label class="check"><input type="checkbox" id="select-all">全选本页</label>
+    <div class="actions">
+      <button name="action" value="confirm">确认所选</button>
+      <button name="action" value="reject" class="secondary">驳回所选</button>
+    </div>
+  </div>
+  <p class="more">共 {{ total }} 条候选，本页是第 {{ first }}–{{ first + candidates|length - 1 }} 条。</p>
+
+  {% for n in candidates %}
+  <article class="candidate">
+    <input type="checkbox" name="selection" value="{{ n['选择'] }}" id="c{{ loop.index }}">
+    <div>
+      <h3><label for="c{{ loop.index }}">{{ n['名称'] }}</label></h3>
+      <ul class="meta">
+        <li>{{ tag(n['类型'], 'plain') }}</li>
+        <li>{{ '关系' if n['关系'] else '节点' }}</li>
+        <li>置信度 <b>{{ n['置信度'] if n['置信度'] is not none else '未登记' }}</b></li>
+        {% if not n['关系'] %}<li><a href="{{ url('node', n['编号']) }}">查看节点详情</a></li>{% endif %}
+      </ul>
+      {% for c in n['出处'] %}
+      {{ cite(c) }}
+      {% else %}
+      <p class="muted">没有登记出处。</p>
+      {% endfor %}
+    </div>
+  </article>
+  {% endfor %}
+</form>
+
+{% if pages > 1 %}
+<nav class="pager" aria-label="分页">
+  <span>第 {{ page }} / {{ pages }} 页</span>
+  <div>
+    {% if page > 1 %}<a class="button secondary" href="/review?page={{ page - 1 }}">上一页</a>{% endif %}
+    {% if page < pages %}<a class="button secondary" href="/review?page={{ page + 1 }}">下一页</a>{% endif %}
+  </div>
+</nav>
+{% endif %}
+{% else %}
+<p class="empty">没有待确认的知识。</p>
+{% endif %}
+{% endblock %}

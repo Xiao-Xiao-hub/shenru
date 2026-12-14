@@ -1,0 +1,149 @@
+{% extends 'base.html' %}
+{% from 'macros.html' import value, tag, cite, delta, crumbs %}
+
+{% macro link(x) %}
+  {%- if x['节点'] %}<a href="{{ url('node', x['节点'], version) }}">{{ x['名称'] }}</a>{% else %}{{ x['名称'] }}{% endif -%}
+{% endmacro %}
+
+{% block content %}
+{{ crumbs([('知识图谱', '/kg'), (node['类型']|cn, none)]) }}
+<div class="page-head">
+  <div>
+    <h1>{{ name }}</h1>
+    <ul class="meta">
+      <li>{{ tag(node['类型'], 'plain') }} {{ tag(node.get('状态', '已确认')) }}</li>
+      {% if node.get('有效期') %}<li>有效期 <b>{{ node['有效期'] }}</b></li>{% endif %}
+      <li>来源方式 <b>{{ node['来源方式']|cn }}</b></li>
+      <li>编号 <code>{{ node['编号'] }}</code></li>
+    </ul>
+  </div>
+</div>
+{% if version is not none %}
+<p class="notice">正在查看图谱第 {{ version }} 版时这个节点的样子。<a href="{{ url('node', node['编号']) }}">查看当前版本</a></p>
+{% endif %}
+
+{% if citations %}
+<h2>出处原文</h2>
+{% for c in citations %}
+{{ cite(c) }}
+{% endfor %}
+{% endif %}
+
+{% if props %}
+<h2>属性</h2>
+<dl class="props">
+  {% for p in props %}
+  <dt>{{ p['键'] }}</dt>
+  <dd>
+    {% if p['类型'] == '规则' %}
+      {% if p['读法'] %}
+      <p class="rule-text">{{ p['读法'] }}</p>
+      <details class="rule-raw">
+        <summary class="chev">机器执行的原始表达式</summary>
+        <code>{{ p['值'] }}</code>
+      </details>
+      {% else %}
+      <code>{{ p['值'] }}</code>
+      {% endif %}
+    {% elif p['类型'] == '链接' %}
+      {% for x in p['值'] %}{{ link(x) }}{% if not loop.last %}、{% endif %}{% endfor %}
+    {% elif p['类型'] == '推导' %}
+      {% for r in p['值'] %}
+      <p class="rule-text">当 {{ r['条件'] }} 时，推出 {{ r['推出'] }}{% if r['依据'] %}（依据 {{ link(r['依据']) }}）{% endif %}</p>
+      {% endfor %}
+    {% elif p['类型'] == '文字' %}
+      <span{% if p.get('提示') %} title="内部字段：{{ p['提示'] }}"{% endif %}>{{ p['值'] }}</span>
+    {% else %}
+      {{ value(p['值'], node['类型']) }}
+    {% endif %}
+  </dd>
+  {% endfor %}
+</dl>
+{% endif %}
+{% if not citations %}
+<p class="more">这个节点没有登记出处原文。</p>
+{% endif %}
+
+<h2>相邻节点</h2>
+{% if near['总数'] %}
+{% set g = near['图'] %}
+{% set cy = g['高'] / 2 %}
+{% set x0 = 0 if g['左'] else 410 %}
+{% set x1 = 1100 if g['右'] else 690 %}
+<figure class="graph">
+  <svg viewBox="{{ x0 }} 0 {{ x1 - x0 }} {{ g['高'] }}" width="{{ x1 - x0 }}" height="{{ g['高'] }}" role="img" aria-label="{{ name }} 的相邻节点关系图">
+    <defs>
+      <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+        <path d="M 0 1 L 10 5 L 0 9 z"/>
+      </marker>
+    </defs>
+    {% for grp in g['左'] %}
+    <text class="rel" x="0" y="{{ grp['y'] }}">{{ grp['关系']|cn }}（指向本节点）</text>
+    {% for n in grp['节点'] %}
+    <path class="edge" d="M 300 {{ n['y'] }} C 360 {{ n['y'] }}, 350 {{ cy }}, 408 {{ cy }}" marker-end="url(#arrow)"/>
+    {% endfor %}
+    {% endfor %}
+    {% for grp in g['右'] %}
+    <text class="rel" x="800" y="{{ grp['y'] }}">{{ grp['关系']|cn }}</text>
+    {% for n in grp['节点'] %}
+    <path class="edge" d="M 690 {{ cy }} C 750 {{ cy }}, 740 {{ n['y'] }}, 798 {{ n['y'] }}" marker-end="url(#arrow)"/>
+    {% endfor %}
+    {% endfor %}
+    <g class="self">
+      <rect x="410" y="{{ cy - 22 }}" width="280" height="44" rx="4"/>
+      <text x="550" y="{{ cy + 5 }}" text-anchor="middle">{{ near['本节点']|truncate(18, true, '…', 0) }}</text>
+    </g>
+    {% for side, x in [('左', 0), ('右', 800)] %}
+    {% for grp in g[side] %}
+    {% for n in grp['节点'] %}
+    <a href="{{ url('node', n['节点'], version) }}">
+      <title>{{ n['名称'] }}</title>
+      <rect x="{{ x }}" y="{{ n['y'] - 18 }}" width="300" height="36" rx="4"/>
+      <text x="{{ x + 14 }}" y="{{ n['y'] + 5 }}">{{ n['短名称']|truncate(19, true, '…', 0) }}</text>
+    </a>
+    {% endfor %}
+    {% endfor %}
+    {% endfor %}
+  </svg>
+  <figcaption>
+    箭头从关系的起点指向终点；点击节点继续追溯。
+    {%- if g['未画'] %}图中画出 {{ near['总数'] - g['未画'] }} 个，其余 {{ g['未画'] }} 个见下面的列表。{% endif %}
+    {%- if near['总数'] >= 60 %}相邻节点较多，最多列出 60 个。{% endif %}
+  </figcaption>
+</figure>
+<div class="relations">
+  {% for grp in near['分组'] %}
+  <div>
+    <h3>
+      {{ grp['关系']|cn }}
+      <small class="muted">{{ '本节点指向' if grp['方向'] == '→' else '指向本节点' }} · {{ grp['节点']|length }} 个</small>
+    </h3>
+    <ul>
+      {% for n in grp['节点'] %}
+      <li><a href="{{ url('node', n['节点'], version) }}">{{ n['名称'] }}</a></li>
+      {% endfor %}
+    </ul>
+  </div>
+  {% endfor %}
+</div>
+{% else %}
+<p class="empty">这个节点还没有和其他节点建立关系。</p>
+{% endif %}
+
+<h2>版本沿革</h2>
+<div class="revisions">
+  {% for r in revisions %}
+  {% set state %}{% if r['removed_in'] %}图谱第 {{ r['removed_in'] }} 版起被替换或移除{% else %}当前内容{% endif %}{% endset %}
+  {% if r['首次'] %}
+  <div>图谱第 {{ r['added_in'] }} 版 · 首次加入 <span class="muted">· {{ state }}</span></div>
+  {% else %}
+  <details{% if loop.last %} open{% endif %}>
+    <summary class="chev">图谱第 {{ r['added_in'] }} 版 · 修改了 {{ r['差异']|length }} 处 <span class="muted">· {{ state }}</span></summary>
+    {{ delta(r['差异'], node['类型']) }}
+  </details>
+  {% endif %}
+  {% else %}
+  <p class="empty">没有版本记录。</p>
+  {% endfor %}
+</div>
+{% endblock %}

@@ -1,0 +1,9 @@
+F                                                                        [100%]
+=================================== FAILURES ===================================
+_______________ test_rejects_damaged_existing_identity[hardlink] _______________
+test/sdk/core/agents/test_sandbox_tls_files.py:101: in test_rejects_damaged_existing_identity
+    os.link(key, tmp_path / 'key-link')
+E   OSError: [Errno 18] Invalid cross-device link: '/root/tls-tests-b81rdbyc/identity/server.key' -> '/work/.pytest-tmp/tmp-khn472cl/key-link'
+=========================== short test summary info ============================
+FAILED test/sdk/core/agents/test_sandbox_tls_files.py::test_rejects_damaged_existing_identity[hardlink]
+1 failed in 1.66s

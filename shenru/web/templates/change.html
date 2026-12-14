@@ -1,0 +1,115 @@
+{% extends 'base.html' %}
+{% from 'macros.html' import tag, delta, shift, crumbs %}
+
+{% block content %}
+{{ crumbs([('知识变更', '/changes'), ('变更详情', none)]) }}
+<div class="page-head">
+  <div>
+    <h1>{{ change.summary }}</h1>
+    <ul class="meta">
+      <li>{{ tag(change.status) }}</li>
+      <li>来源 <b>{{ change.source }}</b></li>
+      <li>编号 <code>{{ change.change_set_id }}</code></li>
+    </ul>
+  </div>
+</div>
+
+<h2>改了什么</h2>
+{% for op in change['操作'] %}
+<article class="op">
+  <h3>
+    {{ tag(op['动作'], 'plain') }}{{ op['类型'] }}：
+    {%- if not op['关系'] and not op['新增'] %}<a href="{{ url('node', op['编号']) }}">{{ op['名称'] }}</a>{% else %}{{ op['名称'] }}{% endif %}
+  </h3>
+  {{ delta(op['差异'], op['节点类型']) }}
+</article>
+{% else %}
+<p class="empty">这个变更不包含任何操作。</p>
+{% endfor %}
+
+{% if preview %}
+<h2>影响预览</h2>
+{% if preview.get('错误') %}
+<p class="notice caution">{{ preview['错误'] }}</p>
+{% else %}
+<p class="section-note">确认后只重算依赖了被改动知识的结论，其余结论保持不变。下面是确认前的试算，不会改动图谱和任何结论。</p>
+<ul class="impact">
+  <li><b>{{ preview['将要重算']|length }} 条</b>将要重算</li>
+  <li><b>{{ preview['结论将变化']|length }} 条</b>结论将变化</li>
+  <li><b>{{ unaffected }} 条</b>不受影响的已有结论</li>
+</ul>
+<p class="muted">统计以义务结论为单位；“结论将变化”里还包含作业的总体结论。</p>
+
+{% for j in impact %}
+<section class="impact-job">
+  <header>
+    <h3><a href="{{ url('job', j['作业']) }}">{{ j['标题'] }}</a></h3>
+    {% if j['总体'] %}
+    <span>作业总体结论 {{ shift(j['总体']['之前'], j['总体']['之后']) }}</span>
+    {% else %}
+    <span class="same">作业总体结论不变</span>
+    {% endif %}
+  </header>
+  <div class="table-wrap">
+    <table class="impact-table">
+      <thead>
+        <tr><th>将要重算的要求</th><th>重算原因</th><th>结论</th></tr>
+      </thead>
+      <tbody>
+        {% for r in j['条目'] %}
+        <tr>
+          <td><a href="{{ url('node', r['义务']) }}">{{ r['要求'] }}</a></td>
+          <td class="muted">{{ r['原因'] }}</td>
+          <td>{% if r['变化'] %}{{ shift(r['变化']['之前'], r['变化']['之后']) }}{% else %}<span class="same">重算后不变</span>{% endif %}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% else %}
+<p class="empty">没有需要重算的结论，已有结论都不受影响。</p>
+{% endfor %}
+{% endif %}
+{% endif %}
+
+{% if change.status == 'pending' %}
+<section class="confirm">
+  <h2>人工确认</h2>
+  <p class="muted">确认后图谱升一个版本并重算上面列出的结论；驳回则图谱和结论都不变。</p>
+  <form method="post">
+    {% if preview and not preview.get('错误') and preview.get('基准图谱版本') is not none %}
+    <input type="hidden" name="expected_version" value="{{ preview['基准图谱版本'] }}">
+    {% endif %}
+    <div class="form-row">
+      <label>确认人姓名
+        <input name="reviewer" required autocomplete="name">
+      </label>
+      <label><span>驳回理由<span class="hint">驳回时填写，可空</span></span>
+        <input name="reason">
+      </label>
+    </div>
+    <div class="actions">
+      {% if preview and not preview.get('错误') %}
+      <button name="action" value="apply">确认并应用变更</button>
+      {% endif %}
+      <button name="action" value="reject" class="secondary">驳回变更</button>
+    </div>
+  </form>
+</section>
+{% else %}
+<h2>处理记录</h2>
+<dl class="props">
+  <dt>{{ '驳回人' if change.status == 'rejected' else '确认人' }}</dt>
+  <dd>{{ change.review.by }}</dd>
+  {% if change.review.version %}
+  <dt>产生的图谱版本</dt>
+  <dd>第 {{ change.review.version }} 版 · <a href="/versions/{{ change.review.version - 1 }}/{{ change.review.version }}">查看与上一版的差异</a></dd>
+  {% endif %}
+  {% if change.review.reason %}
+  <dt>驳回理由</dt>
+  <dd>{{ change.review.reason }}</dd>
+  {% endif %}
+</dl>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,56 @@
+{% extends 'base.html' %}
+{% from 'macros.html' import tag, delta, crumbs %}
+
+{% block content %}
+{{ crumbs([('版本', '/versions'), ('版本差异', none)]) }}
+<h1>图谱第 {{ a }} 版 → 第 {{ b }} 版</h1>
+
+{% if diff['总数'] %}
+<p class="lead">
+  共 {{ diff['总数'] }} 处差异：
+  {%- for name in ['修改节点', '移除节点', '新增节点', '修改关系', '移除关系', '新增关系'] if diff['合计'].get(name) %}
+  {{ name }} {{ diff['合计'][name] }} 个{{ '、' if not loop.last else '。' }}
+  {%- endfor %}
+</p>
+
+<h2>按类别汇总</h2>
+<div class="table-wrap">
+  <table class="narrow">
+    <thead>
+      <tr><th>变动</th><th>类别</th><th class="n">数量</th></tr>
+    </thead>
+    <tbody>
+      {% for s in diff['汇总'] %}
+      <tr>
+        <td>{{ s['变动'] }}{{ s['类型'] }}</td>
+        <td>{{ s['类别'] }}</td>
+        <td class="n">{{ s['数量'] }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<h2>明细</h2>
+{% if diff['省略'] %}
+<p class="section-note">差异较多，这里列出前 {{ diff['明细']|length }} 处（修改和移除排在前面），其余 {{ diff['省略'] }} 处请在知识图谱里按节点查看。</p>
+{% endif %}
+<div class="revisions">
+  {% for r in diff['明细'] %}
+  <details{% if r['变动'] == '修改' %} open{% endif %}>
+    <summary class="chev">
+      {{ tag(r['变动'], 'plain' if r['变动'] == '修改' else none) }} {{ r['类别'] }}：
+      {%- if r['类型'] == '节点' %}
+      <a href="{{ url('node', r['编号'], r['版本']) }}">{{ r['名称'] }}</a>
+      {%- else %}
+      <a href="{{ url('node', r['详情'].src, r['版本']) }}">{{ r['起点名称'] }}</a> → <a href="{{ url('node', r['详情'].dst, r['版本']) }}">{{ r['终点名称'] }}</a>
+      {%- endif %}
+    </summary>
+    {{ delta(r['差异'], r['详情'].get('type')) }}
+  </details>
+  {% endfor %}
+</div>
+{% else %}
+<p class="empty">两个版本的节点和关系没有差异。</p>
+{% endif %}
+{% endblock %}

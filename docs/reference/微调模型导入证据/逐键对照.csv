@@ -1,0 +1,45 @@
+﻿元数据键,上游,官方,原始值字节相同
+general.architecture,"""qwen35""","""qwen35""",True
+general.base_model.0.name,缺失,"""Qwen3.5 9B Base""",False
+general.base_model.0.organization,缺失,"""Qwen""",False
+general.base_model.0.repo_url,缺失,"""https://huggingface.co/Qwen/Qwen3.5-9B-Base""",False
+general.base_model.count,缺失,1,False
+general.file_type,15,15,True
+general.license,缺失,"""apache-2.0""",False
+general.license.link,缺失,"""https://huggingface.co/Qwen/Qwen3.5-9B/blob/main/LICENSE""",False
+general.name,"""Merged""","""Source""",False
+general.quantization_version,2,2,True
+general.size_label,"""9.0B""","""9.0B""",True
+general.tags,缺失,"{""字节数"": 42, ""SHA256"": ""48f4c6d0ed3abaad8cab7265aaec8418e5495aae98a150f2cc21d98aa89ed2eb""}",False
+general.type,"""model""","""model""",True
+qwen35.attention.head_count,16,16,True
+qwen35.attention.head_count_kv,4,4,True
+qwen35.attention.key_length,256,256,True
+qwen35.attention.layer_norm_rms_epsilon,9.999999974752427e-07,9.999999974752427e-07,True
+qwen35.attention.recurrent_layers,"[true, true, true, false, true, true, true, false, true, true, true, false, true, true, true, false, true, true, true, false, true, true, true, false, true, true, true, false, true, true, true, false]","[true, true, true, false, true, true, true, false, true, true, true, false, true, true, true, false, true, true, true, false, true, true, true, false, true, true, true, false, true, true, true, false]",True
+qwen35.attention.value_length,256,256,True
+qwen35.block_count,32,32,True
+qwen35.context_length,262144,262144,True
+qwen35.embedding_length,4096,4096,True
+qwen35.feed_forward_length,12288,12288,True
+qwen35.full_attention_interval,4,4,True
+qwen35.rope.dimension_count,64,64,True
+qwen35.rope.dimension_sections,"[11, 11, 10, 0]","[11, 11, 10, 0]",True
+qwen35.rope.freq_base,10000000.0,10000000.0,True
+qwen35.ssm.conv_kernel,4,4,True
+qwen35.ssm.group_count,16,16,True
+qwen35.ssm.inner_size,4096,4096,True
+qwen35.ssm.state_size,128,128,True
+qwen35.ssm.time_step_rank,32,32,True
+tokenizer.chat_template,"{""字节数"": 7768, ""SHA256"": ""d5500f319f68e30def33fae399ca3dcee22ba0fcaabc54eb1cd9840127a32700""}","{""字节数"": 7768, ""SHA256"": ""d5500f319f68e30def33fae399ca3dcee22ba0fcaabc54eb1cd9840127a32700""}",True
+tokenizer.ggml.add_bos_token,false,false,True
+tokenizer.ggml.add_eos_token,false,缺失,False
+tokenizer.ggml.clean_spaces,false,缺失,False
+tokenizer.ggml.eos_token_id,248046,248046,True
+tokenizer.ggml.merges,"{""字节数"": 5086384, ""SHA256"": ""7f25b97883a9768c07745d8c6c2ea8bcf732391d28db490ea3308472e5906e01""}","{""字节数"": 5086384, ""SHA256"": ""7f25b97883a9768c07745d8c6c2ea8bcf732391d28db490ea3308472e5906e01""}",True
+tokenizer.ggml.model,"""gpt2""","""gpt2""",True
+tokenizer.ggml.normalizer.nfc,true,缺失,False
+tokenizer.ggml.padding_token_id,248044,248044,True
+tokenizer.ggml.pre,"""qwen35""","""qwen35""",True
+tokenizer.ggml.token_type,"{""字节数"": 993296, ""SHA256"": ""4bddc4d296effefebabd3a691aae0da83cfda957a7609e395a20ee1e6b5dc018""}","{""字节数"": 993296, ""SHA256"": ""4bddc4d296effefebabd3a691aae0da83cfda957a7609e395a20ee1e6b5dc018""}",True
+tokenizer.ggml.tokens,"{""字节数"": 4853374, ""SHA256"": ""869290532de410966a10d91ac7ae4732e0b2cd4e922526eb80721e2cb9c12e63""}","{""字节数"": 4853374, ""SHA256"": ""869290532de410966a10d91ac7ae4732e0b2cd4e922526eb80721e2cb9c12e63""}",True

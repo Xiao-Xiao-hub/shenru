@@ -1,0 +1,7 @@
+备份计划：nexent-runtime:/opt/backend/.venv/lib/python3.11/site-packages/nexent/core/agents/core_agent.py -> <工作目录>\run\nexent-patch-backup\20261117-185942-710\nexent-runtime\core\agents\core_agent.py
+替换计划：<仓库目录>\sdk\nexent\core\agents\core_agent.py -> nexent-runtime:/opt/backend/.venv/lib/python3.11/site-packages/nexent/core/agents/core_agent.py
+备份计划：nexent-runtime:/opt/backend/.venv/lib/python3.11/site-packages/nexent/core/agents/sandbox.py -> <工作目录>\run\nexent-patch-backup\20261117-185942-710\nexent-runtime\core\agents\sandbox.py
+替换计划：<仓库目录>\sdk\nexent\core\agents\sandbox.py -> nexent-runtime:/opt/backend/.venv/lib/python3.11/site-packages/nexent/core/agents/sandbox.py
+替换后仅重启：nexent-runtime
+备份清单：<工作目录>\run\nexent-patch-backup\20261117-185942-710\manifest.json
+预演结束：未创建备份、未写入容器、未重启容器。

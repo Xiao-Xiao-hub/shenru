@@ -1,0 +1,42 @@
+{% extends 'base.html' %}
+{% from 'macros.html' import value, tag, crumbs %}
+
+{% block content %}
+{{ crumbs([('资料', '/assets'), (asset.kind, none)]) }}
+<div class="page-head">
+  <div>
+    <h1>{{ asset.title }}</h1>
+    <ul class="meta">
+      <li>{{ tag(asset.kind, 'plain') }}{% if asset.status %} {{ tag(asset.status) }}{% endif %}</li>
+      <li>编号 <code>{{ asset.asset_id }}</code></li>
+    </ul>
+  </div>
+</div>
+
+{% set fields = [('doc_no', '文号'), ('issuer', '发布机关'), ('publish_date', '发布日期'), ('effective_from', '生效日期'),
+                 ('effective_to', '失效日期'), ('path', '文件名'), ('sha256', '文件摘要'), ('source_url', '来源地址')] %}
+<dl class="props">
+  {% for field, label in fields if asset[field] %}
+  <dt>{{ label }}</dt>
+  <dd>
+    {%- if field == 'sha256' %}<code>{{ asset[field] }}</code>
+    {%- elif field == 'path' %}<span title="{{ asset[field] }}">{{ asset[field].replace('\\', '/').split('/')|last }}</span>
+    {%- else %}{{ asset[field] }}{% endif -%}
+  </dd>
+  {% endfor %}
+  {% if asset.meta %}
+  <dt>其他登记信息</dt>
+  <dd>{{ value(asset.meta) }}</dd>
+  {% endif %}
+</dl>
+
+<h2>原文位置 <small class="muted">{{ asset['锚点']|length }} 处</small></h2>
+{% for a in asset['锚点'] %}
+<section class="anchor" id="{{ a.anchor_id }}" tabindex="-1">
+  <h3><a href="#{{ a.anchor_id|encoded }}" title="编号：{{ a.anchor_id }}">{{ a['位置'] or '未标注位置' }}</a></h3>
+  {% if a.text %}<blockquote{% if a.kind == 'field' %} class="field-quote"{% endif %}>{{ a.text }}</blockquote>{% endif %}
+</section>
+{% else %}
+<p class="empty">这份资料还没有登记原文位置。</p>
+{% endfor %}
+{% endblock %}

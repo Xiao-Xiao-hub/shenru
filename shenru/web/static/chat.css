@@ -1,0 +1,115 @@
+.job-upload {
+  padding-bottom: 24px;
+  border-bottom: 1px solid var(--line);
+}
+
+.job-upload input[type="file"] {
+  padding: 6px 10px;
+}
+
+.job-upload .form-row label {
+  min-width: 0;
+  flex-basis: 260px;
+}
+
+.job-upload form p {
+  margin: 8px 0 0;
+}
+
+.job-upload form:not(:has(button[aria-busy="true"])) .upload-status {
+  display: none;
+}
+
+.job-upload + .intro > h2 {
+  margin-top: 20px;
+}
+
+.chat {
+  max-width: 820px;
+  margin: 8px auto 0;
+}
+
+.chat-row, .chat-links {
+  display: flex;
+  gap: 8px 16px;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.chat article, #chat-form {
+  margin-top: 24px;
+  padding: clamp(14px, 3vw, 24px);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--paper);
+}
+
+.chat article > h2 {
+  margin: 0 0 6px;
+  font-size: 14px;
+  color: var(--accent);
+}
+
+.chat article > h2:first-child {
+  color: var(--muted);
+}
+
+.chat article > p {
+  padding-bottom: 16px;
+  margin-bottom: 16px;
+  border-bottom: 1px solid var(--line);
+}
+
+.chat-plain, .chat pre {
+  white-space: pre-wrap;
+}
+
+.chat-tools details {
+  margin-bottom: 8px;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.chat pre {
+  padding: 12px;
+  background: var(--soft);
+  font: 13px/1.6 var(--code);
+  max-height: 24rem;
+  overflow: auto;
+}
+
+.chat-answer {
+  overflow-x: auto;
+}
+
+.chat-answer :is(h1, h2, h3, h4) {
+  margin: 18px 0 8px;
+  font-size: 17px;
+}
+
+.chat-answer > :first-child {
+  margin-top: 0;
+}
+
+.chat-answer > :last-child {
+  margin-bottom: 0;
+}
+
+.chat-links {
+  justify-content: flex-start;
+  flex-wrap: wrap;
+  margin-top: 16px;
+  border-top: 1px solid var(--line);
+  padding-top: 12px;
+  font-size: 14px;
+  color: var(--muted);
+}
+
+.chat-error {
+  color: var(--bad);
+}
+
+#question {
+  display: block;
+  margin: 8px 0 12px;
+}

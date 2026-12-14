@@ -1,0 +1,11 @@
+blind_d.jsonl 自检结果
+检查时间：2026-11-24 18:46:10
+题数：120
+类型：requirement 26，threshold 15，temporal 14，penalty 14，scope 9，multi_hop 16，case 16，unanswerable 10
+难度：easy 40，medium 55，hard 25
+各文件被引用的题数：EPM88-2016 2，EPM88-2019 6，GB46768-2025 49，MEM-2023-37-catalogue 5，MEM13-2023 34，NPCSC-20261106-amendment 1，PEN15-2015 4，SAWS59-2013 3，SAWS59-2015 5，TRN3-2015 8，WSL-2009 2，WSL-2014 3，WSL-2021 16，案例-事故调查 8，案例-行政处罚 8
+被引用的不同依据编号：201 个；单个依据最多用在 3 道题
+
+检查项：题数与编号、类型数量与顺序、字段齐全、日期格式、问题不含条款号、答案句数、依据编号存在、引句为原文连续片段、依据在 date 当天有效、temporal 日期贴近交替日、同一依据不超过 3 题、每起案例不超过 1 题、难度分布
+
+全部通过。

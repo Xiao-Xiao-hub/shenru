@@ -1,0 +1,16 @@
+{
+  "swift": {
+    "rows": 2084,
+    "length_max": 7936,
+    "mask_patterns": 7,
+    "over8k": [],
+    "loss_tokens": 472904
+  },
+  "factory": {
+    "rows": 2084,
+    "length_max": 7928,
+    "mask_patterns": 7,
+    "over8k": [],
+    "loss_tokens": 472904
+  }
+}

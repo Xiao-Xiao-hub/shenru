@@ -1,0 +1,248 @@
+# 栏目定义：[国标原文/企业栏目名, 类型, 可选别名...]。
+# 类型：text / number / date / datetime / list / bool / tick / sign / confirm。
+# 不把字段路径写入材料；解析仅依据可见标题、表头、栏目。
+enums:
+  job.industry: [冶金, 有色, 建材, 机械, 轻工, 纺织, 烟草, 商贸, 市政, 建筑施工, 农业, 化工, 医药, 船舶, 危险化学品生产, 危险化学品经营（带储存）, 危险化学品经营（不带储存）, 危险化学品生产经营, 其他]
+  job.orientation: [竖直, 水平]
+  permit.approver.role: [主要负责人, 书面委托人, 其他]
+  emergency.plan.kind: [专项应急预案, 现场处置方案]
+  ventilation.medium: [清洁空气, 纯氧, 富氧空气]
+units:
+  O2: ["%VOL"]
+  LEL: ["%LEL"]
+  H2S: ["ppm", "mg/m3"]
+  CO: ["ppm", "mg/m3"]
+  equipment.lighting_voltage: ["V"]
+  equipment.detector.alarm.O2_low: ["%VOL"]
+  equipment.detector.alarm.O2_high: ["%VOL"]
+  equipment.detector.alarm.LEL: ["%LEL"]
+  equipment.detector.alarm.H2S: ["ppm", "mg/m3"]
+  equipment.detector.alarm.CO: ["ppm", "mg/m3"]
+  job.depth_m: ["米"]
+materials:
+  ledger: {title: 有限空间管理台账, format: xlsx, aliases: [有限空间台账]}
+  permit: {title: 有限空间作业审批表, format: docx, aliases: [有限空间作业许可证, 作业审批表]}
+  gas: {title: 气体检测记录表, format: docx, aliases: [气体检测记录, 有限空间气体检测记录表]}
+  entry: {title: 有限空间作业进入确认表, format: docx, aliases: [进入确认表]}
+  completion: {title: 有限空间作业完工验收表, format: docx, aliases: [完工验收表]}
+  briefing: {title: 安全交底记录, format: docx, aliases: [安全技术交底记录]}
+  risk: {title: 风险评估记录, format: docx, aliases: [有限空间作业风险评估表]}
+  training: {title: 专题安全培训记录, format: xlsx, aliases: [有限空间安全培训记录]}
+  equipment: {title: 设备设施台账及检定校准记录, format: xlsx, aliases: [设备设施管理台账]}
+  emergency: {title: 应急预案与演练记录, format: docx, aliases: [应急演练记录]}
+  site: {title: 现场情况记录, format: docx, aliases: [现场勘察记录]}
+  contract: {title: 发包管理材料, format: docx, aliases: [发包作业管理记录]}
+  rules: {title: 安全管理制度登记, format: docx, aliases: [安全管理制度]}
+  context: {title: 作业情境登记, format: docx, aliases: []}
+  board: {title: 有限空间作业安全风险告知牌, format: jpg, aliases: [安全风险告知牌]}
+fields:
+  permit:
+    permit.no: [编号, text, 作业编号, 许可证编号]
+    permit.space_name: [有限空间名称, text, 空间名称]
+    permit.content: [作业内容, text, 工作内容]
+    permit.unit: [作业单位, text, 施工单位]
+    permit.contractor.involved: [涉及发包, bool, 是否发包]
+    permit.contractor.name: [发包单位名称, text, 发包单位]
+    permit.supervisor: [作业负责人, text]
+    permit.attendant: [监护人, text, 监护人员]
+    permit.operators: [作业人, list, 作业人员]
+    permit.planned_start: [计划实施作业时间（开始）, datetime, 计划开始时间]
+    permit.planned_end: [计划实施作业时间（结束）, datetime, 计划结束时间]
+    permit.hazards: [可能存在的危险因素, text]
+    permit.measures.risk_assessed: [已对有限空间作业进行风险评估，并制定了消除、控制危险的措施。, tick]
+    permit.measures.trained: [参加本次作业的全体人员已经过有限空间作业专题安全培训，并考核合格。, tick]
+    permit.measures.equipped: [已配备满足要求的安全防护和应急救援设备设施。, tick]
+    permit.measures.emergency_ready: [已制定有限空间作业事故应急处置措施。, tick]
+    permit.measures.other: [其他, text]
+    permit.supervisor_opinion.agree: [作业负责人意见, agree]
+    permit.supervisor_opinion.signed: [作业负责人签字, sign]
+    permit.supervisor_opinion.time: [作业负责人签字时间, datetime]
+    permit.approver.name: [作业单位作业审批人, text, 审批人]
+    permit.approver.role: [作业审批人身份, text]
+    permit.approver.approved: [作业单位作业审批人审批意见, approve]
+    permit.approver.signed: [作业单位作业审批人签字, sign]
+    permit.approver.time: [作业单位作业审批人签字时间, datetime]
+    permit.contractor_approver.name: [发包单位作业审批人, text]
+    permit.contractor_approver.approved: [发包单位作业审批人审批意见（涉及发包作业的填写）, approve]
+    permit.contractor_approver.signed: [发包单位作业审批人签字, sign]
+    permit.contractor_approver.time: [发包单位作业审批人签字时间, datetime]
+  gas:
+    gas.space_name: [有限空间名称, text, 空间名称]
+    gas.inspector.name: [检测人员, text, 检测人]
+    gas.inspector.signed: [检测人员（签字）, sign, 检测人员签字]
+    gas.other_tested: [检测过的其他气体名称, list]
+    gas.outsourced_test: [委托检测, bool]
+  entry:
+    entry.no: [编号（同审批表）, text, 编号, 作业编号]
+    entry.actual_start: [实际作业开始时间, datetime, 实际开始时间]
+    entry.confirm.briefed: [作业负责人对实施作业的全体人员进行了安全交底, confirm]
+    entry.confirm.enclosed: [作业现场已封闭，并设置了有限空间作业安全风险告知牌, confirm]
+    entry.confirm.equipment: [作业现场已配备作业安全防护和应急救援设备设施、作业设备和工具，数量和种类符合要求，经检查安全、可靠, confirm]
+    entry.confirm.isolated: [存在可能危及有限空间作业安全的物料、能量及设备设施时，已采取隔断、封堵、关闭、移除等可靠的安全隔离措施，并上锁挂牌或设专人看管, confirm]
+    entry.confirm.cleaned: [已在作业前对有限空间内盛装或残留的物料进行了清空、清洗或置换, confirm]
+    entry.confirm.natural_vent: [出入口及其他与外界大气环境相连通的设施已安全开启进行自然通风, confirm]
+    entry.confirm.gas_ok: [严格执行先通风、再检测、后作业的原则，气体检测结果（见气体检测记录）已符合安全要求, confirm]
+    entry.confirm.ppe: [作业人已佩戴符合要求的个体防护装备, confirm]
+    entry.supervisor.agree: [作业负责人确认意见, enter]
+    entry.supervisor.signed: [作业负责人签字, sign]
+    entry.supervisor.time: [作业负责人签字时间, datetime]
+  completion:
+    completion.no: [编号（同审批表）, text, 编号, 作业编号]
+    completion.actual_end: [实际作业完成时间, datetime, 完工时间]
+    completion.check.all_out: [作业人已全部安全出离有限空间, bool]
+    completion.check.tools_out: [作业设备和工具已全部带离有限空间, bool]
+    completion.check.closed: [有限空间出入口已关闭, bool]
+    completion.check.isolation_removed: [作业前采取隔离措施的，已解除隔离, bool]
+    completion.supervisor.passed: [作业负责人完工验收意见, pass]
+    completion.supervisor.signed: [作业负责人签字, sign]
+  briefing:
+    briefing.exists: [安全交底记录已归档, bool]
+    briefing.by: [交底人, text]
+    briefing.time: [交底时间, datetime]
+    briefing.attendees: [被交底人, list]
+    briefing.signed_all: [交底人和被交底人签字确认, sign]
+    briefing.covers: [交底内容, list]
+  risk:
+    risk.exists: [风险评估记录已归档, bool]
+    risk.hazards: [危险因素, list]
+    risk.measures: [消除、控制危险的措施, list]
+    risk.gases: [可能存在的危害气体, list]
+    risk.other_gases: [需检测的其他气体, list]
+    risk.contractor_participated: [发包单位参与风险评估, bool]
+  training:
+    training.topics: [培训内容, list]
+    training.archive.sign_in: [培训签到表已归档, bool]
+    training.archive.materials: [培训资料已归档, bool]
+  equipment:
+    equipment.ledger_exists: [设备设施台账已建立, bool]
+    equipment.keeper: [设备设施管理负责人, text]
+    equipment.ppe_certified: [个体防护装备符合标准, bool]
+    equipment.pre_check: [作业前已检查齐备性、安全性、完好性, bool]
+    equipment.explosion_proof: [设备设施符合防爆要求, bool]
+    equipment.lighting_voltage: [照明灯具额定电压（V）, number]
+    equipment.detector.gb12358: [检测仪符合GB12358, bool]
+    equipment.detector.pump: [泵吸式气体检测报警仪, bool]
+    equipment.detector.calibrated_on: [最近一次检定或校准日期, date]
+    equipment.detector.alarm.O2_low: [氧气低报警值（%VOL）, number]
+    equipment.detector.alarm.O2_high: [氧气高报警值（%VOL）, number]
+    equipment.detector.alarm.LEL: [可燃性气体报警值（%LEL）, number]
+    equipment.detector.alarm.H2S: [硫化氢报警值（ppm）, number]
+    equipment.detector.alarm.CO: [一氧化碳报警值（ppm）, number]
+    equipment.cylinder.valid_until: [呼吸器气瓶检验有效期, date]
+  emergency:
+    emergency.plan.exists: [已制定应急预案或现场处置方案, bool]
+    emergency.plan.kind: [预案类型, text]
+  contract:
+    contract.review_record: [安全生产条件审核记录, bool]
+    contract.agreement.exists: [已签订安全生产管理协议或合同, bool]
+    contract.agreement.duties_normal: [明确常态下的安全生产职责, bool]
+    contract.agreement.duties_emergency: [明确紧急情况下的应急处置职责, bool]
+    contract.site_inspection: [发包单位现场安全检查记录, bool]
+  site:
+    site.warning_sign: [出入口周边有明显安全警示标志, bool]
+    site.board: [设置了安全风险告知牌, bool]
+    site.enclosed: [作业区域已封闭, bool]
+    site.physical_barrier: [空间平时采取物理隔离措施, bool]
+    isolation.done: [已采取安全隔离措施, bool]
+    isolation.lockout: [已上锁挂牌, bool]
+    isolation.guarded: [已设专人看管, bool]
+    cleaning.done: [已清空、清洗或置换残留物料, bool]
+    ventilation.natural: [已自然通风, bool]
+    ventilation.mechanical: [已机械通风, bool]
+    ventilation.medium: [通风介质, text]
+    ventilation.continuous: [作业中持续通风, bool]
+    ventilation.continuous_mechanical: [作业中持续机械通风, bool]
+    ventilation.reentry: [中断后再次进入前已重新通风, bool]
+    ventilation.cause_analyzed: [复测不合格原因已分析并采取措施, bool]
+    ppe.items: [作业人实际配备的个体防护装备, list]
+    evacuation.recorded: [异常撤离记录已归档, bool]
+  rules:
+    rules.operation.covers: [作业单位制度覆盖内容, list]
+    rules.contractor.covers: [发包单位制度覆盖内容, list]
+  context:
+    job.date: [作业日期, date]
+    job.industry: [行业, text]
+    job.space_type: [有限空间类型, text]
+    job.activity: [作业内容关键词, list]
+    job.outsourced: [是否发包, bool]
+    job.explosive_risk: [存在爆炸危险, bool]
+    job.dust_explosive: [存在粉尘爆炸危险, bool]
+    job.multi_space_site: [多个有限空间集中布置, bool]
+    job.needs_isolation: [存在需要隔离的物料、能量或设备设施, bool]
+    job.residue_hazard: [残留物料可能危害作业, bool]
+    job.residue: [仍有积水、积泥或残渣, bool]
+    job.complex_gas: [气体环境复杂需要委托检测, bool]
+    job.orientation: [人员进入方向, text]
+    job.depth_m: [竖向深度（米）, number]
+    job.env: [环境特征, list]
+    job.gas_risk_during: [作业中可能缺氧或浓度突升, bool]
+    job.interrupted: [作业曾经中断, bool]
+    job.interrupted_at: [作业中断时间, datetime]
+    job.reentry_at: [中断后再次进入时间, datetime]
+    job.completed: [作业已完工, bool]
+    job.poison_risk: [存在中毒和窒息风险, bool]
+tables:
+  ledger.entries:
+    material: ledger
+    title: 有限空间管理台账
+    columns:
+      name: [有限空间名称, text, 空间名称]
+      location: [位置, text, 所在位置]
+      hazards: [主要危险因素, text]
+  training.records:
+    material: training
+    title: 培训人员及考核记录
+    columns:
+      person: [姓名, text, 参训人员]
+      date: [培训日期, date, 培训时间]
+      passed: [是否考核合格, bool, 考核结果]
+  emergency.drills:
+    material: emergency
+    title: 演练记录
+    columns:
+      date: [演练日期, date]
+      kind: [演练类型, text]
+      evaluated: [是否做了效果评估, bool]
+  gas.initial:
+    material: gas
+    title: 作业前初始气体检测
+    aliases: [初始气体检测, 初始检测]
+    columns: &gas_columns
+      position: [检测位置, text, 检测点]
+      time: [检测时间, datetime]
+      O2: [氧气（%VOL）, number, 氧气, O2]
+      LEL: [可燃性气体（%LEL）, number, 可燃性气体, LEL]
+      H2S: [硫化氢, gas_number, H2S]
+      CO: [一氧化碳, gas_number, CO]
+      verdict: [作业环境判定（合格/不合格）, text, 作业环境判定, 判定]
+  gas.recheck:
+    material: gas
+    title: 作业前再次气体检测
+    aliases: [再次气体检测, 再次检测]
+    columns: *gas_columns
+  gas.during:
+    material: gas
+    title: 作业中气体检测
+    aliases: [作业中检测]
+    columns: *gas_columns
+  gas.reentry:
+    material: gas
+    title: 作业中断后再次进入前的检测
+    aliases: [重新进入检测]
+    columns: *gas_columns
+  gas.other_readings:
+    material: gas
+    title: 其他有毒有害气体检测
+    aliases: [其他气体检测, 其他危害气体检测]
+    columns:
+      gas: [气体名称, text, 气体种类]
+      value: [实测浓度, number, 检测浓度, 浓度]
+      unit: [浓度单位, text, 单位]
+  job.interruptions:
+    material: site
+    title: 作业中断与再次进入记录
+    aliases: [中断复入记录]
+    columns:
+      interrupted_at: [作业中断时间, datetime, 中断时间]
+      reentry_at: [再次进入时间, datetime, 复入时间]
+      ventilated: [再次进入前已重新通风, bool, 重新通风]

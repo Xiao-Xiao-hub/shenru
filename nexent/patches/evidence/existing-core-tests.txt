@@ -1,0 +1,54 @@
+.........FFFF........................................................... [ 34%]
+........................................................................ [ 68%]
+..............................F...F...............................       [100%]
+=================================== FAILURES ===================================
+________________ test_final_verification_skips_llm_for_greeting ________________
+test/sdk/core/agents/test_core_agent.py:485: in test_final_verification_skips_llm_for_greeting
+    result = controller.verify_final_answer(
+sdk/nexent/core/agents/verification.py:1085: in verify_final_answer
+    start = self._pass("final_answer", phase="start")
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+sdk/nexent/core/agents/verification.py:1416: in _pass
+    return VerificationResult(passed=True, severity="info", event=event, phase=phase)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   TypeError: _VerificationResult() takes no arguments
+_____________ test_final_verification_pass_message_explains_reason _____________
+test/sdk/core/agents/test_core_agent.py:501: in test_final_verification_pass_message_explains_reason
+    controller.verify_final_answer(
+sdk/nexent/core/agents/verification.py:1085: in verify_final_answer
+    start = self._pass("final_answer", phase="start")
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+sdk/nexent/core/agents/verification.py:1416: in _pass
+    return VerificationResult(passed=True, severity="info", event=event, phase=phase)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   TypeError: _VerificationResult() takes no arguments
+___________ test_verification_feedback_does_not_count_as_tool_error ____________
+test/sdk/core/agents/test_core_agent.py:530: in test_verification_feedback_does_not_count_as_tool_error
+    result = controller.verify_before_final_answer(
+sdk/nexent/core/agents/verification.py:1068: in verify_before_final_answer
+    return self._result_from_checks(
+sdk/nexent/core/agents/verification.py:1333: in _result_from_checks
+    result = VerificationResult(
+E   TypeError: _VerificationResult() takes no arguments
+___ test_llm_verifier_ignores_non_required_evidence_and_tool_error_failures ____
+test/sdk/core/agents/test_core_agent.py:556: in test_llm_verifier_ignores_non_required_evidence_and_tool_error_failures
+    result = controller._parse_llm_verifier_result(
+sdk/nexent/core/agents/verification.py:1290: in _parse_llm_verifier_result
+    return VerificationResult(
+E   TypeError: _VerificationResult() takes no arguments
+_________ test_managed_agent_call_injects_only_dynamic_workspace_paths _________
+test/sdk/core/agents/test_core_agent.py:4398: in test_managed_agent_call_injects_only_dynamic_workspace_paths
+    assert f"Run workspace: {workspace}" in managed_task
+E   AssertionError: assert 'Run workspace: /work/.pytest-tmp/tmp-wfb22e30/user/run' in <MagicMock name='mock.from_compatibility_templates().render_delegated_task()' id='127801452083728'>
+_________________ test_call_forwards_metadata_to_sub_agent_run _________________
+test/sdk/core/agents/test_core_agent.py:4490: in test_call_forwards_metadata_to_sub_agent_run
+    assert calls["full_task"] == "summarize"
+E   AssertionError: assert <MagicMock name='mock.from_compatibility_templates().render_delegated_task()' id='127801452083728'> == 'summarize'
+=========================== short test summary info ============================
+FAILED test/sdk/core/agents/test_core_agent.py::test_final_verification_skips_llm_for_greeting
+FAILED test/sdk/core/agents/test_core_agent.py::test_final_verification_pass_message_explains_reason
+FAILED test/sdk/core/agents/test_core_agent.py::test_verification_feedback_does_not_count_as_tool_error
+FAILED test/sdk/core/agents/test_core_agent.py::test_llm_verifier_ignores_non_required_evidence_and_tool_error_failures
+FAILED test/sdk/core/agents/test_core_agent.py::test_managed_agent_call_injects_only_dynamic_workspace_paths
+FAILED test/sdk/core/agents/test_core_agent.py::test_call_forwards_metadata_to_sub_agent_run
+6 failed, 204 passed in 9.15s

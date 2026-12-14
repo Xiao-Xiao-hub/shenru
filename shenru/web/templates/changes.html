@@ -1,0 +1,22 @@
+{% extends 'base.html' %}
+{% from 'macros.html' import tag %}
+
+{% block content %}
+<h1>知识变更</h1>
+<p class="lead">新法规、新事故报告和人工纠错都先成为待确认的变更。先预览影响，再由人工确认；确认后图谱升一个版本，只重算受影响的结论。</p>
+
+{% for status, heading, empty in [('pending', '待确认', '没有待确认的变更。'), ('applied', '已应用', '还没有已应用的变更。'), ('rejected', '已驳回', '没有已驳回的变更。')] %}
+<h2>{{ heading }}</h2>
+<ul class="change-list">
+  {% for c in changes if c.status == status %}
+  <li>
+    {{ tag(c.status) }}
+    <a class="row-title" href="{{ url('change', c.change_set_id) }}">{{ c.summary }}</a>
+    <span class="muted">{{ c.source }}{% if c.review.get('by') %} · 确认人 {{ c.review.by }}{% endif %}</span>
+  </li>
+  {% else %}
+  <li class="none">{{ empty }}</li>
+  {% endfor %}
+</ul>
+{% endfor %}
+{% endblock %}

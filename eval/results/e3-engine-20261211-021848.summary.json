@@ -1,0 +1,12 @@
+{
+  "cases": 60,
+  "clean_cases": 10,
+  "defect_instances": 77,
+  "precision": 1.0,
+  "recall": 1.0,
+  "f1": 1.0,
+  "status_match": 1.0,
+  "decision_accuracy": 1.0,
+  "原件": "eval/results/e3-engine-20261211-021848.json",
+  "原件SHA-256": "5513b398fadcb241a9e623d017dfd890c52d1717b73a53b535e26822f57f2abe"
+}

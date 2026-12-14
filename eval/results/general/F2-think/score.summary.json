@@ -1,0 +1,14 @@
+{
+  "total": 124,
+  "passed": 97,
+  "authored": {
+    "total": 20,
+    "passed": 18
+  },
+  "ceval": {
+    "total": 104,
+    "passed": 79
+  },
+  "原件": "eval/results/general/F2-think/score.json",
+  "原件SHA-256": "b464ddd872bc0f51eb592573874dd0ca7dcc8f8b7132bdf23e93a8ad22652412"
+}

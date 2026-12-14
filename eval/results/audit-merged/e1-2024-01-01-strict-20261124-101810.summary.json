@@ -1,0 +1,58 @@
+{
+  "split": "2024-01-01",
+  "history_policy": "strict",
+  "results": {
+    "本方法（条文匹配 + 案例类比 + 跨版本迁移）": {
+      "n_test": 48,
+      "n_history": 66,
+      "precision": 0.514,
+      "recall": 0.77,
+      "f1": 0.616,
+      "top1": 0.646,
+      "mrr": 0.777,
+      "temporal_validity": 1.0
+    },
+    "去掉跨版本迁移": {
+      "n_test": 48,
+      "n_history": 66,
+      "precision": 0.317,
+      "recall": 0.608,
+      "f1": 0.417,
+      "top1": 0.229,
+      "mrr": 0.527,
+      "temporal_validity": 1.0
+    },
+    "去掉案例类比（只做条文匹配）": {
+      "n_test": 48,
+      "n_history": 66,
+      "precision": 0.438,
+      "recall": 0.622,
+      "f1": 0.514,
+      "top1": 0.792,
+      "mrr": 0.824,
+      "temporal_validity": 1.0
+    },
+    "去掉日期筛选（所有版本的条文一起检索）": {
+      "n_test": 48,
+      "n_history": 66,
+      "precision": 0.208,
+      "recall": 0.365,
+      "f1": 0.265,
+      "top1": 0.083,
+      "mrr": 0.372,
+      "temporal_validity": 0.338
+    },
+    "只做条文匹配且不筛日期（相当于普通检索）": {
+      "n_test": 48,
+      "n_history": 66,
+      "precision": 0.297,
+      "recall": 0.514,
+      "f1": 0.376,
+      "top1": 0.604,
+      "mrr": 0.674,
+      "temporal_validity": 0.445
+    }
+  },
+  "原件": "eval/results/audit-merged/e1-2024-01-01-strict-20261124-101810.json",
+  "原件SHA-256": "a6c60d11ff6153ec7c2051dd7f93679dc4be17031d88d752c46074a7c26e0b4f"
+}

@@ -1,0 +1,8 @@
+# 原始会话与其 JSON 哈希证据保持字节一致，禁止 Windows 自动换行转换。
+nexent/transcripts/**/*.sse -text
+nexent/transcripts/**/*.json -text
+# 本轮探针、恢复 SSE 和来源快照保留原始字节及摘要。
+nexent/evidence/model-compare/** -text
+# 平台回执、导出包校验清单和待提交补丁按原始字节保存。
+nexent/evidence/platform/** -text
+nexent/upstream/0001/*.patch -text

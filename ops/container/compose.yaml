@@ -1,0 +1,23 @@
+name: shenru
+x-service: &service
+  image: ${SHENRU_IMAGE:-shenru:openeuler}
+  volumes:
+    - graph:/state
+    - ${SHENRU_EMBED_CACHE:?请指定已准备好的向量模型缓存目录}:/models:ro
+services:
+  mcp:
+    <<: *service
+    build:
+      context: ../..
+      dockerfile: ops/container/Dockerfile
+      args:
+        SOURCE_REVISION: ${SOURCE_REVISION:-}
+    ports:
+      - "127.0.0.1:8901-8903:8901-8903"
+  viewer:
+    <<: *service
+    command: ["python", "-m", "shenru.web", "--db", "/state/shenru.db", "--host", "0.0.0.0", "--port", "8900"]
+    ports:
+      - "127.0.0.1:8900:8900"
+volumes:
+  graph:

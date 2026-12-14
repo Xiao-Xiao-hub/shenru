@@ -1,0 +1,97 @@
+{# 各页面共用的小部件。 #}
+
+{# 状态标记：颜色只表达“问题 / 待处理 / 通过 / 中性”四类含义。 #}
+{% macro tag(s, kind=none) %}
+  {%- set k = kind or (
+    'bad' if s in ['不得作业', '不满足', '材料矛盾', '已驳回', 'rejected', '移除']
+    else 'warn' if s in ['无法判断', '需补证', '缺证据', '声明无佐证', '适用性待确认']
+    else 'good' if s in ['满足', '可作业', '已确认', '已应用', 'confirmed', 'applied', '现行', '新增']
+    else 'pending' if s in ['待确认', 'pending', 'candidate', '需现场确认']
+    else 'plain' if s in ['不适用', '尚未核查']
+    else '') -%}
+  <span class="tag {{ k }}">{{ s|cn }}</span>
+{%- endmacro %}
+
+{# 面包屑：items 是 [(名称, 链接或 none)]。 #}
+{% macro crumbs(items) %}
+  <ol class="crumbs">
+    {% for name, href in items %}
+    <li>{% if href %}<a href="{{ href }}">{{ name }}</a>{% else %}{{ name }}{% endif %}</li>
+    {% endfor %}
+  </ol>
+{% endmacro %}
+
+{# 任意取值：空值写“未登记”，布尔写是/否，字典排成名称—值，列表用顿号连起来。ctx 是所属的节点类型或上级键，用来挑对中文名。 #}
+{% macro value(v, ctx=none) %}
+  {%- if v is none or v == '' -%}
+    <span class="muted">未登记</span>
+  {%- elif v is sameas true -%}是
+  {%- elif v is sameas false -%}否
+  {%- elif v is mapping -%}
+    <dl class="props">
+      {% for k, x in v.items() %}
+      <dt>{{ k|key_cn(ctx) }}</dt>
+      <dd>{{ value(x) }}</dd>
+      {% endfor %}
+    </dl>
+  {%- elif v is sequence and v is not string -%}
+    {%- for x in v %}{{ value(x) }}{% if not loop.last %}、{% endif %}{% endfor -%}
+    {%- if not v %}<span class="muted">无</span>{% endif -%}
+  {%- else -%}
+    {{ v|cn }}
+  {%- endif -%}
+{% endmacro %}
+
+{# 一处原文引用：来源（能点到资料页的那个位置）、文号与有效期、原文。popup 为真时点击先在本页弹出原文。 #}
+{% macro cite(c, popup=false) %}
+  <div class="cite">
+    {% set name %}
+      {%- if c.get('材料') -%}{{ c['材料'] }} · {{ c['位置'] }}
+      {%- else -%}{{ c.get('文件') or '原文' }}{% if c.get('位置') is string %} · {{ c['位置'] }}{% endif %}
+      {%- endif -%}
+    {% endset %}
+    {% if c.get('资料编号') %}
+    <a class="cite-src{% if popup %} anchor-popup{% endif %}" href="{{ url('asset', c['资料编号']) }}#{{ c['锚点']|encoded }}">{{ name }}</a>
+    {% else %}
+    <span class="cite-src">{{ c.get('文件') or '出处未登记' }}</span>
+    {% endif %}
+    {% if c.get('错误') %}
+    <p class="muted">该处原文尚未登记。</p>
+    {% else %}
+    {% if c.get('文号') or c.get('生效日期') or c.get('失效日期') %}
+    <span class="cite-meta">
+      {{- c.get('文号') or '' }}{% if c.get('文号') and (c.get('生效日期') or c.get('失效日期')) %} · {% endif %}
+      {%- if c.get('生效日期') or c.get('失效日期') %}{{ c.get('生效日期') or '生效日期未登记' }} 起施行{{ '，' ~ c['失效日期'] ~ ' 失效' if c.get('失效日期') else '，现行有效' }}{% endif -%}
+    </span>
+    {% endif %}
+    <blockquote{% if c.get('材料') %} class="field-quote"{% endif %}>{{ c.get('引文') or c.get('原文') or '未登记原文' }}</blockquote>
+    {% endif %}
+  </div>
+{% endmacro %}
+
+{# 属性的前后对比。ctx 是节点类型。 #}
+{% macro delta(rows, ctx=none) %}
+  <div class="table-wrap">
+    <table class="delta">
+      <thead>
+        <tr><th>属性</th><th>变更前</th><th>变更后</th></tr>
+      </thead>
+      <tbody>
+        {% for r in rows %}
+        <tr>
+          <th scope="row">{{ r['属性']|prop_cn(ctx) }}</th>
+          <td>{{ value(r['之前'], ctx) }}</td>
+          <td>{{ value(r['之后'], ctx) }}</td>
+        </tr>
+        {% else %}
+        <tr><td colspan="3" class="muted">属性没有变化。</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+{% endmacro %}
+
+{# 结论的前后变化，如“满足 → 不满足”。 #}
+{% macro shift(before, after) %}
+  <span class="shift">{{ tag(before or '无结论') }}<span class="arrow" aria-label="变为">→</span>{{ tag(after or '已移除') }}</span>
+{%- endmacro %}

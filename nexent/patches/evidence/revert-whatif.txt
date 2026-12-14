@@ -1,0 +1,4 @@
+还原计划：<工作目录>\run\nexent-patch-evidence\revert-fixture\nexent-runtime\core\agents\core_agent.py -> nexent-runtime:/opt/backend/.venv/lib/python3.11/site-packages/nexent/core/agents/core_agent.py
+还原计划：<工作目录>\run\nexent-patch-evidence\revert-fixture\nexent-runtime\core\agents\sandbox.py -> nexent-runtime:/opt/backend/.venv/lib/python3.11/site-packages/nexent/core/agents/sandbox.py
+还原后仅重启：nexent-runtime
+预演结束：未写入容器、未重启容器。

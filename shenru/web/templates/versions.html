@@ -1,0 +1,34 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<h1>图谱版本</h1>
+<p class="lead">每次人工确认产生一个图谱版本。历史版本都保留着，可以查看任意两个版本之间改了什么。</p>
+
+{% if versions %}
+<form id="version-compare" class="form-row narrow">
+  <label>从第几版
+    <input name="a" type="number" min="0" max="{{ versions|length }}" value="{{ [versions|length - 1, 0]|max }}" required>
+  </label>
+  <label>到第几版
+    <input name="b" type="number" min="0" max="{{ versions|length }}" value="{{ versions|length }}" required>
+  </label>
+  <button class="secondary">比较两个版本</button>
+</form>
+{% endif %}
+
+<h2>图谱版本时间线</h2>
+<ol class="timeline">
+  {% for v in versions|reverse %}
+  <li>
+    <b>第 {{ v['版本'] }} 版</b>
+    <div>
+      <p>{{ v['说明'] }}</p>
+      <span class="muted">确认人或构建人：{{ v['作者'] }}</span>
+    </div>
+    <a href="/versions/{{ v['版本'] - 1 }}/{{ v['版本'] }}">与上一版比较</a>
+  </li>
+  {% else %}
+  <li><p class="muted">暂无图谱版本。</p></li>
+  {% endfor %}
+</ol>
+{% endblock %}

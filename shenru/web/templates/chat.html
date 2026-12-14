@@ -1,0 +1,23 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<link rel="stylesheet" href="/static/chat.css">
+<script src="/static/chat.js" defer></script>
+<section class="chat" aria-labelledby="chat-title">
+  <div class="chat-row">
+    <h1 id="chat-title">有限空间作业问答</h1>
+    <button class="secondary" id="new-chat" type="button">新对话</button>
+  </div>
+  <p class="lead">可以查询法规条款、分析检查发现，或用作业编号追问核查结果。手里有材料？<a href="/jobs" target="_blank" rel="noopener">上传并核查</a></p>
+  <div id="chat-log"></div>
+  <form id="chat-form">
+    <label for="question">你的问题</label>
+    <textarea id="question" name="question" rows="3" required placeholder="例如：有限空间作业的监护人有哪些职责？"></textarea>
+    <div class="chat-row">
+      <span class="muted">Enter 发送，Shift + Enter 换行。刷新页面会清空对话。</span>
+      <button type="submit">发送</button>
+    </div>
+  </form>
+  <noscript>请启用浏览器的 JavaScript 功能后使用对话。</noscript>
+</section>
+{% endblock %}

@@ -1,0 +1,5 @@
+ sdk/nexent/core/agents/core_agent.py               |  87 +++++++++-
+ sdk/nexent/core/agents/sandbox.py                  |   6 +-
+ .../agents/test_core_agent_tool_call_robustness.py | 177 +++++++++++++++++++++
+ .../agents/test_tool_call_bridge_robustness.py     | 127 +++++++++++++++
+ 4 files changed, 392 insertions(+), 5 deletions(-)

@@ -1,0 +1,134 @@
+# 作业材料事实的字段规范（材料解析 → 事实 → 核查引擎 三方共用的约定）
+#
+# 一次作业的全部材料被读成一个嵌套对象。叶子可以是裸值，也可以带出处：
+#   {v: 值, a: 锚点编号, c: 置信度 0–1, raw: 原始写法}
+# 锚点编号指向材料里的具体位置（哪份文件、哪个表格单元格或哪一段），格式：<作业编号>.<材料>#<位置>。
+# 没有的材料整段不写（不要写空对象），没填的字段不写或写 null —— 核查引擎据此区分“缺材料”和“没填”。
+# 时间统一写 "YYYY-MM-DD HH:MM"，日期写 "YYYY-MM-DD"；是/否类字段写 true/false（进入确认表的确认结果保留 是/否/不涉及）。
+# 气体浓度统一换算后填数值：O2 为 %VOL，LEL 为 %LEL，H2S、CO 为 ppm（原表若是 mg/m3，按国标附录 C 的对应关系换算，raw 里保留原值和单位）。
+
+sections:
+  job:            # 作业情境。来自审批表、风险评估和登记时的补充说明；有些由规则推导
+    date: {type: date, desc: 作业日期（决定适用哪个版本的规定）}
+    industry: {type: enum, values: [冶金, 有色, 建材, 机械, 轻工, 纺织, 烟草, 商贸, 市政, 建筑施工, 农业, 化工, 医药, 船舶, 危险化学品生产, 危险化学品经营（带储存）, 危险化学品经营（不带储存）, 危险化学品生产经营, 其他]}
+    space_type: {type: str, desc: 有限空间类型，如 污水池、储罐、窨井、发酵池}
+    activity: {type: list, desc: 作业内容关键词，如 清淤、涂装、防水、防腐、焊接、设备检修、巡检}
+    outsourced: {type: bool, desc: 是否发包给其他单位实施, source: 附录D“涉及发包”}
+    explosive_risk: {type: bool, desc: 是否存在爆炸危险}
+    dust_explosive: {type: bool, desc: 是否存在粉尘爆炸危险}
+    multi_space_site: {type: bool, desc: 是否多个有限空间集中布置的场所}
+    needs_isolation: {type: bool, desc: 是否存在需要隔离的物料、能量或设备设施}
+    residue_hazard: {type: bool, desc: 盛装或残留物料是否可能危害作业}
+    residue: {type: bool, desc: 是否仍有积水、积泥或残渣}
+    complex_gas: {type: bool, desc: 气体环境是否复杂到需要委托检测}
+    orientation: {type: enum, values: [竖直, 水平], desc: 人员进入方向}
+    depth_m: {type: number, desc: 竖向深度（米）}
+    env: {type: list, desc: 环境特征，如 金属结构、潮湿}
+    gas_risk_during: {type: bool, desc: 作业中是否可能缺氧或浓度突升。清淤、涂装、防水、防腐、焊接按国标 6.2.4 d) 自动推为 true；其余由风险评估给出}
+    interrupted: {type: bool, desc: 作业是否中断过}
+    interrupted_at: {type: datetime, desc: 作业中断时间}
+    reentry_at: {type: datetime, desc: 中断后再次进入时间}
+    interruptions: {type: list, item: {interrupted_at: 作业中断时间, reentry_at: 再次进入时间, ventilated: 再次进入前已重新通风}}
+    completed: {type: bool, desc: 作业是否已完工（决定是否核查作业后要求）}
+    poison_risk: {type: bool, desc: 是否存在硫化氢、一氧化碳、二氧化碳等中毒和窒息风险（13 号令第七条第二款、第十二条的适用条件）}
+  ledger:         # 有限空间管理台账（附录 A）
+    entries: {type: list, item: {name: 有限空间名称, location: 位置, hazards: 主要危险因素}}
+  rules:          # 安全管理制度
+    operation: {covers: {type: list, desc: "制度覆盖的内容：人员职责、安全培训、作业审批、设备设施管理、操作规程"}}
+    contractor: {covers: {type: list, desc: "发包单位制度覆盖的内容：人员职责、安全培训、发包管理"}}
+  site:           # 现场照片或勘察记录
+    warning_sign: {type: bool, desc: 出入口周边有明显安全警示标志}
+    board: {type: bool, desc: 设置了安全风险告知牌（附录 B）}
+    enclosed: {type: bool, desc: 作业区域已封闭}
+    physical_barrier: {type: bool, desc: 平时对该空间采取了上锁、隔离栏、防护网等物理隔离（13 号令第十二条）}
+  training:       # 专题安全培训记录
+    topics: {type: list, desc: "培训内容：法律法规和标准、事故案例、危险因素和防护措施、安全管理要求、安全操作流程、设备设施使用、应急处置措施"}
+    archive: {sign_in: bool, materials: bool}
+    records: {type: list, item: {person: 姓名, date: 培训日期, passed: 是否考核合格}}
+  equipment:      # 设备设施台账、检定校准报告、作业前检查记录
+    ledger_exists: bool
+    keeper: {type: str, desc: 设备设施管理负责人}
+    ppe_certified: bool
+    pre_check: {type: bool, desc: 作业前已检查齐备性、安全性、完好性}
+    explosion_proof: bool
+    lighting_voltage: {type: number, desc: 照明灯具额定电压（V）}
+    detector:
+      gb12358: bool
+      pump: {type: bool, desc: 泵吸式}
+      calibrated_on: {type: date, desc: 最近一次检定或校准日期}
+      alarm: {O2_low: number, O2_high: number, LEL: number, H2S: number, CO: number}
+    cylinder: {valid_until: {type: date, desc: 呼吸器气瓶检验有效期}}
+  emergency:      # 应急预案与演练记录
+    plan: {exists: bool, kind: {type: enum, values: [专项应急预案, 现场处置方案]}}
+    drills: {type: list, item: {date: 演练日期, kind: 演练类型, evaluated: 是否做了效果评估}}
+  contract:       # 发包作业材料（仅发包时）
+    review_record: {type: bool, desc: 对作业单位安全生产条件的审核记录}
+    agreement: {exists: bool, duties_normal: bool, duties_emergency: bool}
+    site_inspection: {type: bool, desc: 发包单位现场安全检查记录}
+  risk:           # 风险评估记录
+    exists: bool
+    hazards: list
+    measures: list
+    gases: {type: list, desc: 分析出的可能存在的气体}
+    other_gases: {type: list, desc: 氧气、可燃气、硫化氢、一氧化碳之外需要检测的气体}
+    contractor_participated: bool
+  permit:         # 有限空间作业审批表（附录 D）
+    "no": 编号
+    space_name: 有限空间名称
+    content: 作业内容
+    unit: 作业单位
+    contractor: {involved: bool, name: str}
+    supervisor: 作业负责人姓名
+    attendant: 监护人姓名
+    operators: {type: list, desc: 作业人姓名}
+    planned_start: datetime
+    planned_end: datetime
+    hazards: 可能存在的危险因素
+    measures: {risk_assessed: bool, trained: bool, equipped: bool, emergency_ready: bool, other: str}   # 主要安全防护措施的 4 个勾选项
+    supervisor_opinion: {agree: bool, signed: bool, time: datetime}
+    approver: {name: str, role: {type: enum, values: [主要负责人, 书面委托人, 其他]}, approved: bool, signed: bool, time: datetime}
+    contractor_approver: {name: str, approved: bool, signed: bool, time: datetime}
+  briefing:       # 安全交底记录
+    exists: bool
+    by: 交底人
+    time: datetime
+    attendees: {type: list, desc: 被交底人姓名}
+    signed_all: {type: bool, desc: 交底人和被交底人均已签字}
+    covers: {type: list, desc: "交底内容：作业内容、作业分工、危险因素、安全要求、应急处置措施"}
+  isolation: {done: bool, lockout: bool, guarded: bool}
+  cleaning: {done: bool}
+  ventilation:
+    natural: bool
+    mechanical: bool
+    medium: {type: enum, values: [清洁空气, 纯氧, 富氧空气]}
+    continuous: {type: bool, desc: 作业过程中持续通风}
+    continuous_mechanical: {type: bool, desc: 作业过程中持续机械通风}
+    reentry: {type: bool, desc: 作业中断后再次进入前已重新通风}
+    cause_analyzed: {type: bool, desc: 再次检测仍不合格时已分析原因并采取措施}
+  ppe:
+    items: {type: list, desc: "作业人实际配备：安全帽、全身式安全带、安全绳、长管呼吸器、正压式空气呼吸器、正压式氧气呼吸器、逃生呼吸器 等"}
+  gas:            # 气体检测记录表（附录 E）
+    space_name: 记录表上写的有限空间名称
+    inspector: {name: str, signed: bool}
+    other_tested: {type: list, desc: 检测过的其他气体名称}
+    other_readings: {type: list, item: {gas: 气体名称, value: 实测浓度数值, unit: 浓度单位}}
+    outsourced_test: bool
+    initial: {type: list, item: {position: 检测位置, time: datetime, O2: number, LEL: number, H2S: number, CO: number, verdict: 合格/不合格}}
+    recheck: {type: list, desc: 作业前再次气体检测，结构同 initial}
+    during: {type: list, desc: 作业中气体检测，结构同 initial（无 verdict）}
+    reentry: {type: list, desc: 作业中断后再次进入前的检测，结构同 initial}
+    # pre_entry 由引擎推出：有 recheck 用 recheck，否则用 initial
+  entry:          # 有限空间作业进入确认表（附录 F）
+    "no": 编号（应同审批表）
+    actual_start: datetime
+    confirm: {briefed: 是/否/不涉及, enclosed: ~, equipment: ~, isolated: ~, cleaned: ~, natural_vent: ~, gas_ok: ~, ppe: ~}   # 第 1–8 项
+    supervisor: {agree: bool, signed: bool, time: datetime}
+  evacuation: {recorded: bool}
+  completion:     # 有限空间作业完工验收表（附录 G）
+    "no": 编号（应同审批表）
+    actual_end: datetime
+    check: {all_out: bool, tools_out: bool, closed: bool, isolation_removed: bool}
+    supervisor: {passed: bool, signed: bool}
+  people:         # 由引擎从审批表推出，不需要填
+    operation: {type: list, item: {name: 姓名, role: 角色}}
+    contractor: {type: list, desc: 发包单位的审批人、现场安全检查人员}

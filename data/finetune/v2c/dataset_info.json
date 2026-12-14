@@ -1,0 +1,1 @@
+{"shenru":{"file_name":"train.factory.jsonl","formatting":"sharegpt","columns":{"messages":"conversations","tools":"tools"}},"shenru_val":{"file_name":"val.factory.jsonl","formatting":"sharegpt","columns":{"messages":"conversations","tools":"tools"}}}
